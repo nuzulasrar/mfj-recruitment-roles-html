@@ -7,7 +7,7 @@ It has the same screens, roles, permissions and mock data, because it is built f
 
 Version 2 adds content from PERKESO Report Card V2.5, translated into English and placed by the recruitment feedback:
 
-- **Dashboard:** category, SLA and outcome each have their own row. Past SLA numbers are red and good results green. There is a chart of cases by SLA position, a workload chart (supervisors) or an ageing-against-SLA chart (officers), and an alert when cases are past SLA.
+- **Dashboard:** category, SLA and outcome each have their own row. Past SLA numbers are red and good results green. An alert shows when cases are past SLA. Charts (Apache ECharts, Apache-2.0, built into the page) include two donuts, an SLA risk map with a priority list, a candidate funnel, posts filled, monthly activity, and charts from Jobseeker Management, Special Referrals, ES Inspection and PAPD.
 - **Work basket:** salary, posts filled and candidates sent columns, category and group filters, quick filters with counts, and CSV export. The employer contact card shows the contact person, phone, e-mail, address, call outcome, number of attempts and the next follow-up.
 - **Special referrals (Rujukan Khas):** for RS officers and supervisors (RE officers see the menu with a notice that their access is not configured yet). HQ registers and assigns a referral; the RS officer records profiling, CVs sent and follow-ups, and return to work, then proposes closure; a supervisor approves or returns it.
 - **ES inspection (Naziran ES):** officers raise a report with evidence files and links. The HQ supervisor acts as the Naziran ES officer and updates the action status.
