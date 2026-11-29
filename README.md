@@ -3,6 +3,19 @@
 The `mfj-recruitment-roles` React demo packaged as one HTML file, for showcasing.
 It has the same screens, roles, permissions and mock data, because it is built from the same source code.
 
+## Version 2
+
+Version 2 adds content from PERKESO Report Card V2.5, translated into English and placed by the recruitment feedback:
+
+- **Dashboard:** category, SLA and outcome each have their own row. Past SLA numbers are red and good results green. There is a chart of cases by SLA position, a workload chart (supervisors) or an ageing-against-SLA chart (officers), and an alert when cases are past SLA.
+- **Work basket:** salary, posts filled and candidates sent columns, category and group filters, quick filters with counts, and CSV export. The employer contact card shows the contact person, phone, e-mail, address, call outcome, number of attempts and the next follow-up.
+- **Special referrals (Rujukan Khas):** for RS officers and supervisors (RE officers see the menu with a notice that their access is not configured yet). HQ registers and assigns a referral; the RS officer records profiling, CVs sent and follow-ups, and return to work, then proposes closure; a supervisor approves or returns it.
+- **ES inspection (Naziran ES):** officers raise a report with evidence files and links. The HQ supervisor acts as the Naziran ES officer and updates the action status.
+- **Reports:** cases by state and category, RE / RS performance, state summary, officer performance and special referral performance, with CSV export.
+- **Look:** stat cards have Material icons (Apache-2.0).
+- **Mock data:** extra records fill the screens for presentations. Their dates are counted from the day the demo data is created, so use **Reset demo data** before presenting.
+- **Reassignments** is no longer a menu item. Supervisors still reassign from the work basket, and each case keeps its reassignment record.
+
 ## How to run
 
 Live version: <https://nuzulasrar.github.io/mfj-recruitment-roles-html/>
@@ -30,3 +43,5 @@ The React source is not among this repository's current files. To rebuild, you n
 ```bash
 node build.mjs ../mfj-recruitment-roles
 ```
+
+The version 2 build comes from the `version_2` branch of the React source.
