@@ -15,6 +15,8 @@ Version 2 adds content from PERKESO Report Card V2.5, translated into English an
 - **Jobseeker management** replaces Talent bank, following Pencari Kerja in the Report Card: new candidates, jobseeker records and OB – LOE, with a profile summary, an add and edit form, and sending a person to a case.
 - **Look:** stat cards have Material icons (Apache-2.0).
 - **Mock data:** extra records fill the screens for presentations. Their dates are counted from the day the demo data is created, so use **Reset demo data** before presenting.
+- **Case page:** Send Resume with eligibility checks and placement proof, interview action, extra job details (ASSIST code and source are sample values), a closing evidence panel and a previous notes list.
+- **Case Allocation:** salary-band rules, a routing simulation that saves nothing, and officer workload. The bell lists cases past SLA.
 - **Reassignments** is no longer a menu item. Supervisors still reassign from the work basket, and each case keeps its reassignment record.
 
 ## How to run
