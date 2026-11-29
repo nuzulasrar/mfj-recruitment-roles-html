@@ -17,6 +17,7 @@ Version 2 adds content from PERKESO Report Card V2.5, translated into English an
 - **Mock data:** extra records fill the screens for presentations. Their dates are counted from the day the demo data is created, so use **Reset demo data** before presenting.
 - **Case page:** Send Resume with eligibility checks and placement proof, interview action, extra job details (ASSIST code and source are sample values), a closing evidence panel and a previous notes list.
 - **Case Allocation:** salary-band rules, a routing simulation that saves nothing, and officer workload. The bell lists cases past SLA.
+- **Supervisors** can do what RE and RS officers can (add, edit, send, endorse and record), plus their own actions. A state supervisor can also propose and approve the same referral closure.
 - **Reassignments** is no longer a menu item. Supervisors still reassign from the work basket, and each case keeps its reassignment record.
 
 ## How to run
