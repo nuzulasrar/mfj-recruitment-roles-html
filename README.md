@@ -12,6 +12,7 @@ Version 2 adds content from PERKESO Report Card V2.5, translated into English an
 - **Special referrals (Rujukan Khas):** for RS officers and supervisors (RE officers see the menu with a notice that their access is not configured yet). HQ registers and assigns a referral; the RS officer records profiling, CVs sent and follow-ups, and return to work, then proposes closure; a supervisor approves or returns it.
 - **ES inspection (Naziran ES):** officers raise a report with evidence files and links. The HQ supervisor acts as the Naziran ES officer and updates the action status.
 - **Reports:** cases by state and category, RE / RS performance, state summary, officer performance and special referral performance, with CSV export.
+- **Jobseeker management** replaces Talent bank, following Pencari Kerja in the Report Card: new candidates, jobseeker records and OB – LOE, with a profile summary, an add and edit form, and sending a person to a case.
 - **Look:** stat cards have Material icons (Apache-2.0).
 - **Mock data:** extra records fill the screens for presentations. Their dates are counted from the day the demo data is created, so use **Reset demo data** before presenting.
 - **Reassignments** is no longer a menu item. Supervisors still reassign from the work basket, and each case keeps its reassignment record.
