@@ -1,0 +1,1887 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MYFutureJobs – Hiring Outcome Report</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f4e9c'/%3E%3Cpath d='M8 22V10h3.2l4.8 7.4L20.8 10H24v12h-3v-7.2l-4.2 6.2h-1.6L11 14.8V22H8z' fill='%23fff'/%3E%3C/svg%3E"
+    />
+    <style>
+      :root {
+        --bg: #f4f6fa;
+        --surface: #fff;
+        --border: #e6eaf0;
+        --border-strong: #d3dae4;
+        --text: #1f2937;
+        --heading: #2a3a5c;
+        --muted: #5b6577;
+        --table-head: #f1f4f9;
+        --blue: #1f4e9c;
+        --blue-soft: #eaf1fc;
+        --orange: #e8692e;
+        --red: #d9553f;
+        --red-dark: #bc4330;
+        --red-soft: #fde8e5;
+        --amber: #9a6a0b;
+        --amber-soft: #fdf3d8;
+        --green: #2d7a46;
+        --green-soft: #e4f4e9;
+        --grey-soft: #eef0f4;
+        --teal: #0f766e;
+        --teal-soft: #e0f4f1;
+        --radius: 10px;
+        --radius-sm: 6px;
+        --shadow: 0 1px 2px #10182808;
+        color-scheme: light;
+        color: var(--text);
+        background: var(--bg);
+        -webkit-font-smoothing: antialiased;
+        font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+        font-size: 15px;
+        line-height: 1.45;
+        scrollbar-gutter: stable;
+      }
+
+      *,
+      ::before,
+      ::after {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-block-size: 100dvh;
+        margin: 0;
+      }
+
+      h1,
+      h2,
+      h3 {
+        color: var(--heading);
+        text-wrap: balance;
+        margin: 0;
+        line-height: 1.2;
+      }
+
+      p {
+        text-wrap: pretty;
+        margin: 0;
+      }
+
+      a {
+        color: var(--blue);
+      }
+
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--blue);
+        outline-offset: 2px;
+      }
+
+      .muted {
+        color: var(--muted);
+      }
+
+      .small {
+        font-size: 0.85rem;
+      }
+
+      .visually-hidden:where(:not(:focus-within, :active)) {
+        clip-path: inset(50%) !important;
+        white-space: nowrap !important;
+        border: 0 !important;
+        inline-size: 1px !important;
+        block-size: 1px !important;
+        margin: -1px !important;
+        padding: 0 !important;
+        position: absolute !important;
+        overflow: hidden !important;
+      }
+
+      /* Shell & Topbar (matching index.html) */
+      .shell {
+        grid-template-rows: auto 1fr;
+        min-block-size: 100dvh;
+        display: grid;
+      }
+
+      .topbar {
+        z-index: 5;
+        background: var(--surface);
+        border-block-end: 1px solid var(--border);
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        min-block-size: 64px;
+        padding: 0.6rem 2rem;
+        display: flex;
+        position: sticky;
+        inset-block-start: 0;
+      }
+
+      .brand {
+        line-height: 1.05;
+        display: grid;
+        text-decoration: none;
+      }
+
+      .brand__logo {
+        letter-spacing: -0.02em;
+        font-size: 1.2rem;
+        font-weight: 800;
+        color: var(--heading);
+      }
+
+      .brand__my {
+        color: var(--orange);
+      }
+
+      .brand__jobs {
+        color: var(--blue);
+      }
+
+      .brand__sub {
+        color: var(--heading);
+        justify-self: end;
+        font-size: 0.68rem;
+        font-weight: 500;
+      }
+
+      .topbar__right {
+        align-items: center;
+        gap: 0.75rem;
+        font-size: 0.85rem;
+        display: flex;
+        flex-wrap: wrap;
+      }
+
+      .container {
+        inline-size: min(1280px, 100%);
+        margin-inline: auto;
+        padding: 1.75rem 2rem 3.5rem;
+        display: grid;
+        gap: 1.25rem;
+        align-content: start;
+      }
+
+      .page-head {
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 1rem;
+        display: flex;
+      }
+
+      .page-head h1 {
+        letter-spacing: -0.01em;
+        margin-block-end: 0.35rem;
+        font-size: 1.85rem;
+        font-weight: 700;
+      }
+
+      .page-head p {
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+
+      .page-head__actions {
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        display: flex;
+      }
+
+      .crumbs {
+        color: var(--muted);
+        margin-block-end: 0.4rem;
+        font-size: 0.8rem;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+      }
+
+      /* Cards */
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        gap: 1rem;
+        padding: 1.25rem 1.5rem;
+        display: grid;
+      }
+
+      .card__head {
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 1rem;
+        display: flex;
+      }
+
+      .card__head h2 {
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.6rem;
+        font-size: 1.15rem;
+        font-weight: 700;
+        display: flex;
+      }
+
+      .card__actions {
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        display: flex;
+      }
+
+      /* Stats Strip */
+      .stats {
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        gap: 1rem;
+        display: grid;
+      }
+
+      .stat {
+        text-align: start;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        align-content: start;
+        gap: 0.35rem;
+        padding: 1rem 1.1rem;
+        display: grid;
+        position: relative;
+      }
+
+      .stat__label {
+        color: var(--heading);
+        order: -1;
+        align-items: center;
+        gap: 0.4rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+        display: flex;
+        min-block-size: 28px;
+        padding-inline-end: 2.5rem;
+      }
+
+      .stat__value {
+        color: var(--heading);
+        font-size: 1.85rem;
+        font-weight: 700;
+        line-height: 1.1;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .stat__hint {
+        color: var(--muted);
+        font-size: 0.75rem;
+      }
+
+      .stat__icon {
+        background: var(--teal-soft);
+        block-size: 34px;
+        inline-size: 34px;
+        color: var(--teal);
+        border-radius: 9px;
+        place-items: center;
+        display: grid;
+        position: absolute;
+        inset-block-start: 0.85rem;
+        inset-inline-end: 0.85rem;
+      }
+
+      .stat__icon svg {
+        fill: currentColor;
+        block-size: 18px;
+        inline-size: 18px;
+      }
+
+      .stat--blue .stat__icon {
+        background: var(--blue-soft);
+        color: var(--blue);
+      }
+
+      .stat--green .stat__icon {
+        background: var(--green-soft);
+        color: var(--green);
+      }
+
+      .stat--green .stat__value {
+        color: var(--green);
+      }
+
+      .stat--red .stat__icon {
+        background: var(--red-soft);
+        color: var(--red-dark);
+      }
+
+      .stat--red .stat__value {
+        color: var(--red-dark);
+      }
+
+      .stat--amber .stat__icon {
+        background: var(--amber-soft);
+        color: var(--amber);
+      }
+
+      /* Buttons & Pills */
+      .btn {
+        border-radius: var(--radius-sm);
+        cursor: pointer;
+        white-space: nowrap;
+        border: 1px solid transparent;
+        justify-content: center;
+        align-items: center;
+        gap: 0.4rem;
+        min-block-size: 40px;
+        padding: 0.5rem 1.25rem;
+        font-size: 0.88rem;
+        font-weight: 600;
+        text-decoration: none;
+        display: inline-flex;
+        transition: background-color 0.15s, border-color 0.15s;
+      }
+
+      .btn--sm {
+        min-block-size: 34px;
+        padding: 0.35rem 0.85rem;
+        font-size: 0.83rem;
+      }
+
+      .btn--primary {
+        background: var(--red);
+        color: #fff;
+      }
+
+      .btn--primary:hover {
+        background: var(--red-dark);
+      }
+
+      .btn--blue {
+        background: var(--blue);
+        color: #fff;
+      }
+
+      .btn--blue:hover {
+        background: #173c7a;
+      }
+
+      .btn--ghost {
+        background: var(--surface);
+        color: var(--blue);
+        border-color: var(--border);
+      }
+
+      .btn--ghost:hover {
+        border-color: var(--blue);
+        background: #f8faff;
+      }
+
+      .btn--danger {
+        background: var(--surface);
+        color: var(--red-dark);
+        border-color: var(--red);
+      }
+
+      .btn--danger:hover {
+        background: var(--red-soft);
+      }
+
+      .icon-btn {
+        cursor: pointer;
+        block-size: 34px;
+        inline-size: 34px;
+        color: var(--muted);
+        background: transparent;
+        border: 0;
+        border-radius: 8px;
+        font-size: 1rem;
+        display: inline-grid;
+        place-items: center;
+      }
+
+      .icon-btn:hover {
+        background: var(--grey-soft);
+        color: var(--text);
+      }
+
+      .icon-btn--danger:hover {
+        background: var(--red-soft);
+        color: var(--red-dark);
+      }
+
+      .pill {
+        white-space: nowrap;
+        background: var(--teal-soft);
+        color: var(--teal);
+        border-radius: 999px;
+        justify-content: center;
+        align-items: center;
+        padding: 0.22rem 0.7rem;
+        font-size: 0.75rem;
+        font-weight: 600;
+        display: inline-flex;
+      }
+
+      .pill--blue {
+        background: var(--blue-soft);
+        color: var(--blue);
+      }
+
+      .pill--amber {
+        background: var(--amber-soft);
+        color: var(--amber);
+      }
+
+      .pill--red {
+        background: var(--red-soft);
+        color: var(--red-dark);
+      }
+
+      .pill--green {
+        background: var(--green-soft);
+        color: var(--green);
+      }
+
+      /* Form Grid & Inputs (Modern Web Guidance: :user-invalid, field-sizing) */
+      .form-grid {
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 1rem 1.25rem;
+        display: grid;
+      }
+
+      .form-grid .span-all {
+        grid-column: 1 / -1;
+      }
+
+      .field {
+        gap: 0.3rem;
+        display: grid;
+        align-content: start;
+      }
+
+      .field__label {
+        color: var(--heading);
+        font-size: 0.85rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+      }
+
+      .field__code {
+        display: inline-grid;
+        place-items: center;
+        min-inline-size: 1.5rem;
+        block-size: 1.35rem;
+        padding-inline: 0.35rem;
+        border-radius: 4px;
+        background: var(--blue-soft);
+        color: var(--blue);
+        font-size: 0.75rem;
+        font-weight: 700;
+      }
+
+      .field__hint {
+        color: var(--muted);
+        font-size: 0.78rem;
+      }
+
+      .field input:not([type="checkbox"], [type="radio"]),
+      .field select,
+      .field textarea {
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        background: var(--surface);
+        min-block-size: 40px;
+        inline-size: 100%;
+        padding: 0.5rem 0.75rem;
+        font-size: 0.88rem;
+      }
+
+      .field textarea {
+        resize: vertical;
+        field-sizing: content;
+        min-block-size: 64px;
+      }
+
+      .field :is(input, select, textarea):focus-visible {
+        outline-offset: 0;
+        border-color: var(--blue);
+        outline: 2px solid #1f4e9c40;
+      }
+
+      .field :is(input, select, textarea):user-invalid {
+        border-color: var(--red);
+        background: #fff8f6;
+      }
+
+      .field__error {
+        color: var(--red-dark);
+        font-size: 0.78rem;
+        display: none;
+      }
+
+      .field:has(:user-invalid) .field__error {
+        display: block;
+      }
+
+      /* Table */
+      .table-wrap {
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        overflow-x: auto;
+      }
+
+      .table {
+        border-collapse: collapse;
+        inline-size: 100%;
+        min-inline-size: 1020px;
+        font-size: 0.85rem;
+      }
+
+      .table thead th {
+        background: var(--table-head);
+        color: var(--heading);
+        text-align: start;
+        white-space: nowrap;
+        padding: 0.75rem 0.65rem;
+        font-size: 0.76rem;
+        font-weight: 700;
+        border-block-end: 1px solid var(--border);
+      }
+
+      .table td {
+        border-block-end: 1px solid var(--border);
+        vertical-align: middle;
+        padding: 0.5rem 0.5rem;
+      }
+
+      .table tbody tr:last-child td {
+        border-block-end: 0;
+      }
+
+      .table tbody tr:hover {
+        background: #f8faff;
+      }
+
+      .table input,
+      .table select {
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        background: var(--surface);
+        min-block-size: 36px;
+        inline-size: 100%;
+        padding: 0.35rem 0.55rem;
+        font-size: 0.83rem;
+      }
+
+      .table input:focus-visible,
+      .table select:focus-visible {
+        outline-offset: 0;
+        border-color: var(--blue);
+        outline: 2px solid #1f4e9c40;
+      }
+
+      .table input:user-invalid,
+      .table select:user-invalid {
+        border-color: var(--red);
+        background: #fff8f6;
+      }
+
+      .row-num {
+        font-weight: 700;
+        color: var(--heading);
+        text-align: center;
+        inline-size: 44px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .result-select[data-result="Pass"] {
+        background: var(--green-soft);
+        color: var(--green);
+        border-color: #b8dfc4;
+        font-weight: 600;
+      }
+
+      .result-select[data-result="Fail"] {
+        background: var(--red-soft);
+        color: var(--red-dark);
+        border-color: #f3c1b8;
+        font-weight: 600;
+      }
+
+      .result-select[data-result="Absent"] {
+        background: var(--amber-soft);
+        color: var(--amber);
+        border-color: #eed699;
+        font-weight: 600;
+      }
+
+      /* Declarations */
+      .two-col {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+        gap: 1.25rem;
+        display: grid;
+      }
+
+      .decl-box {
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 1.15rem 1.25rem;
+        background: #fcfdff;
+        display: grid;
+        gap: 0.85rem;
+      }
+
+      .decl-box h3 {
+        font-size: 0.95rem;
+        font-weight: 700;
+        padding-block-end: 0.5rem;
+        border-block-end: 1px solid var(--border);
+      }
+
+      .sig-pad-wrap {
+        display: grid;
+        gap: 0.35rem;
+      }
+
+      .sig-pad-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .sig-canvas {
+        inline-size: 100%;
+        block-size: 110px;
+        border: 1px dashed var(--border-strong);
+        border-radius: var(--radius-sm);
+        background: var(--surface);
+        cursor: crosshair;
+        touch-action: none;
+        display: block;
+      }
+
+      .stamp-box {
+        border: 1px dashed var(--border-strong);
+        border-radius: var(--radius-sm);
+        min-block-size: 72px;
+        display: grid;
+        place-items: center;
+        padding: 0.5rem;
+        color: var(--muted);
+        font-size: 0.8rem;
+        background: var(--surface);
+        text-align: center;
+      }
+
+      .note {
+        border-radius: 8px;
+        padding: 0.85rem 1rem;
+        font-size: 0.88rem;
+      }
+
+      .note--info {
+        background: var(--blue-soft);
+        color: var(--blue);
+        border: 1px solid #cfdef6;
+      }
+
+      .check-line {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.6rem;
+        font-size: 0.9rem;
+        font-weight: 500;
+        cursor: pointer;
+      }
+
+      .check-line input[type="checkbox"] {
+        inline-size: 18px;
+        block-size: 18px;
+        margin-block-start: 0.15rem;
+        accent-color: var(--blue);
+        flex: none;
+      }
+
+      /* Popover (Modern Web Guidance: Native Popover API + @starting-style) */
+      .guide-popover {
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface);
+        inline-size: min(460px, calc(100vw - 2rem));
+        color: var(--text);
+        margin: 0;
+        padding: 1.15rem 1.25rem;
+        font-size: 0.85rem;
+        position: fixed;
+        inset: 72px 2rem auto auto;
+        box-shadow: 0 16px 40px #10182824;
+        opacity: 0;
+        transform: translateY(-6px);
+        transition: opacity 0.18s ease, transform 0.18s ease, display 0.18s allow-discrete, overlay 0.18s allow-discrete;
+      }
+
+      .guide-popover:popover-open {
+        display: grid;
+        gap: 0.65rem;
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      @starting-style {
+        .guide-popover:popover-open {
+          opacity: 0;
+          transform: translateY(-6px);
+        }
+      }
+
+      .edu-list {
+        margin: 0;
+        padding-inline-start: 1.25rem;
+        display: grid;
+        gap: 0.35rem;
+        font-size: 0.84rem;
+      }
+
+      /* Native <dialog> (Modern Web Guidance: Top-layer + @starting-style) */
+      dialog.modal {
+        border-radius: var(--radius);
+        max-block-size: calc(100dvh - 3rem);
+        inline-size: min(480px, 100vw - 2rem);
+        color: var(--text);
+        border: 1px solid var(--border);
+        padding: 0;
+        box-shadow: 0 24px 60px #10182838;
+        opacity: 0;
+        transform: scale(0.97);
+        transition: opacity 0.18s ease, transform 0.18s ease, display 0.18s allow-discrete, overlay 0.18s allow-discrete;
+      }
+
+      dialog.modal[open] {
+        opacity: 1;
+        transform: scale(1);
+      }
+
+      @starting-style {
+        dialog.modal[open] {
+          opacity: 0;
+          transform: scale(0.97);
+        }
+      }
+
+      dialog.modal:modal {
+        overscroll-behavior: contain;
+      }
+
+      dialog.modal::backdrop {
+        overscroll-behavior: contain;
+        background: #47556973;
+      }
+
+      .modal__head {
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 1rem;
+        padding: 1.15rem 1.35rem 0.25rem;
+        display: flex;
+      }
+
+      .modal__head h2 {
+        font-size: 1.1rem;
+        font-weight: 700;
+      }
+
+      .modal__body {
+        gap: 0.75rem;
+        padding: 0.85rem 1.35rem;
+        display: grid;
+      }
+
+      .modal__foot {
+        justify-content: flex-end;
+        gap: 0.6rem;
+        padding: 0.5rem 1.35rem 1.25rem;
+        display: flex;
+      }
+
+      .details-box summary {
+        cursor: pointer;
+        color: var(--blue);
+        font-size: 0.86rem;
+        font-weight: 600;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .btn,
+        .guide-popover,
+        dialog.modal {
+          transition: none;
+        }
+      }
+
+      @media (width <= 900px) {
+        .topbar,
+        .container {
+          padding-inline: 1rem;
+        }
+        .two-col {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media print {
+        @page {
+          size: A4 landscape;
+          margin: 10mm;
+        }
+        body {
+          background: #fff;
+        }
+        .topbar,
+        .page-head__actions,
+        .card__actions,
+        .no-print,
+        .stats {
+          display: none !important;
+        }
+        .container {
+          padding: 0;
+          gap: 0.75rem;
+          inline-size: 100%;
+        }
+        .card {
+          box-shadow: none;
+          border-color: #cbd5e1;
+          padding: 0.85rem 1rem;
+          break-inside: avoid;
+        }
+        .table-wrap {
+          overflow: visible;
+        }
+        .table {
+          min-inline-size: 0;
+          font-size: 0.76rem;
+        }
+        .table input,
+        .table select,
+        .field input,
+        .field select,
+        .field textarea {
+          border-color: #cbd5e1;
+          padding: 0.2rem 0.4rem;
+          min-block-size: 28px;
+        }
+        .col-action {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="topbar">
+        <a class="brand" href="index.html" title="Back to MYFutureJobs Recruitment Demo">
+          <span class="brand__logo">
+            <span class="brand__my">MY</span>Future<span class="brand__jobs">Jobs</span>
+          </span>
+          <span class="brand__sub">Hiring Outcome Report</span>
+        </a>
+
+        <div class="topbar__right">
+          <span id="save-status" class="pill pill--green" role="status" aria-live="polite">
+            Ready (Auto-save on)
+          </span>
+          <button
+            type="button"
+            class="btn btn--ghost btn--sm"
+            popovertarget="edu-guide-popover"
+          >
+            Education Level Guide
+          </button>
+          <a class="btn btn--ghost btn--sm" href="index.html">Back to Demo</a>
+        </div>
+      </header>
+
+      <!-- Native Popover API for Education Level Legend -->
+      <div id="edu-guide-popover" popover="auto" class="guide-popover">
+        <div class="card__head">
+          <h2>Educational Level Reference</h2>
+          <button
+            type="button"
+            class="icon-btn"
+            popovertarget="edu-guide-popover"
+            popovertargetaction="hide"
+            aria-label="Close guide"
+          >
+            ✕
+          </button>
+        </div>
+        <ol class="edu-list">
+          <li>Primary School or Below</li>
+          <li>PMR / PT3 or Equivalent</li>
+          <li>SPM / SKM Level 1 / SKM Level 2 / SKM Level 3</li>
+          <li>STPM or Equivalent</li>
+          <li>Diploma / Advanced Diploma / Graduate Diploma / DKM Level 4 / DLM Level 5</li>
+          <li>Bachelor or Equivalent</li>
+          <li>Master or Equivalent</li>
+          <li>PhD or Equivalent</li>
+        </ol>
+      </div>
+
+      <main class="container">
+        <div class="page-head">
+          <div>
+            <div class="crumbs">
+              <span>MYFutureJobs</span>
+              <span aria-hidden="true">/</span>
+              <span>PERKESO</span>
+              <span aria-hidden="true">/</span>
+              <span>Hiring Outcome Report</span>
+            </div>
+            <h1>HIRING OUTCOME REPORT</h1>
+            <p>
+              Digitalized PERKESO / MYFutureJobs interview outcome submission form. Data saves automatically in your browser.
+            </p>
+          </div>
+
+          <div class="page-head__actions">
+            <button type="button" id="btn-sample" class="btn btn--ghost btn--sm">
+              Load Sample Data
+            </button>
+            <button type="button" id="btn-export-csv" class="btn btn--ghost btn--sm">
+              Export CSV
+            </button>
+            <button type="button" id="btn-print" class="btn btn--blue btn--sm">
+              Print / Save PDF
+            </button>
+            <button type="button" id="btn-reset-open" class="btn btn--danger btn--sm">
+              Reset Form
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Summary Stats -->
+        <section class="stats" aria-label="Outcome summary">
+          <div class="stat stat--blue">
+            <span class="stat__label">Candidates Listed</span>
+            <span id="stat-total" class="stat__value">0</span>
+            <span class="stat__hint">Rows with NRIC or Name</span>
+            <span class="stat__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3m-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3m0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5m8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5"/></svg>
+            </span>
+          </div>
+
+          <div class="stat stat--green">
+            <span class="stat__label">Passed</span>
+            <span id="stat-pass" class="stat__value">0</span>
+            <span class="stat__hint">Selected / Hired</span>
+            <span class="stat__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+            </span>
+          </div>
+
+          <div class="stat stat--red">
+            <span class="stat__label">Failed</span>
+            <span id="stat-fail" class="stat__value">0</span>
+            <span class="stat__hint">Requires remark</span>
+            <span class="stat__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+            </span>
+          </div>
+
+          <div class="stat stat--amber">
+            <span class="stat__label">Absent / Pending</span>
+            <span id="stat-other" class="stat__value">0</span>
+            <span class="stat__hint">Awaiting final status</span>
+            <span class="stat__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2m1 15h-2v-2h2zm0-4h-2V7h2z"/></svg>
+            </span>
+          </div>
+        </section>
+
+        <form id="hor-form" novalidate>
+          <!-- Section A - I: Employer & Interview Details -->
+          <section class="card" aria-labelledby="sec-employer">
+            <div class="card__head">
+              <h2 id="sec-employer">Employer &amp; Interview Information (A – I)</h2>
+              <span class="pill pill--blue">Section 1 of 3</span>
+            </div>
+
+            <div class="form-grid">
+              <div class="field">
+                <label class="field__label" for="pos-title">
+                  <span class="field__code">A</span>
+                  Position Title (As posted in MYFutureJobs)
+                </label>
+                <input
+                  id="pos-title"
+                  name="positionTitle"
+                  type="text"
+                  required
+                  placeholder="e.g. Junior Software Engineer"
+                />
+                <span class="field__error">Please enter the position title.</span>
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="company-name">
+                  <span class="field__code">B</span>
+                  Company Name
+                </label>
+                <input
+                  id="company-name"
+                  name="companyName"
+                  type="text"
+                  required
+                  placeholder="e.g. TechNova Solutions Sdn Bhd"
+                />
+                <span class="field__error">Please enter the company name.</span>
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="company-reg">
+                  <span class="field__code">C</span>
+                  Company Registration No (SSM/ROB/ROC etc)
+                </label>
+                <input
+                  id="company-reg"
+                  name="companyRegNo"
+                  type="text"
+                  required
+                  placeholder="e.g. 202101012345 (1412345-K)"
+                />
+                <span class="field__error">Please enter the company registration number.</span>
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="socso-code">
+                  <span class="field__code">D</span>
+                  SOCSO Employer Code (If Applicable)
+                </label>
+                <input
+                  id="socso-code"
+                  name="socsoCode"
+                  type="text"
+                  placeholder="e.g. E1234567890"
+                />
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="emp-mobile">
+                  <span class="field__code">E</span>
+                  Employer Mobile No
+                </label>
+                <input
+                  id="emp-mobile"
+                  name="employerMobile"
+                  type="tel"
+                  required
+                  placeholder="e.g. 012-3456789"
+                />
+                <span class="field__error">Please enter a valid mobile number.</span>
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="emp-email">
+                  <span class="field__code">F</span>
+                  Employer Email
+                </label>
+                <input
+                  id="emp-email"
+                  name="employerEmail"
+                  type="email"
+                  required
+                  placeholder="e.g. hr@technova.com.my"
+                />
+                <span class="field__error">Please enter a valid email address.</span>
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="interview-dt">
+                  <span class="field__code">G</span>
+                  Interview Date &amp; Time
+                </label>
+                <input
+                  id="interview-dt"
+                  name="interviewDateTime"
+                  type="datetime-local"
+                  required
+                />
+                <span class="field__error">Please select the interview date and time.</span>
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="interview-loc">
+                  <span class="field__code">H</span>
+                  Interview Location
+                </label>
+                <input
+                  id="interview-loc"
+                  name="interviewLocation"
+                  type="text"
+                  required
+                  placeholder="e.g. Menara PERKESO, Kuala Lumpur / MS Teams"
+                />
+                <span class="field__error">Please enter the interview location.</span>
+              </div>
+
+              <div class="field span-all">
+                <label class="field__label" for="ad-link">
+                  <span class="field__code">I</span>
+                  Advertisement Link (MYFutureJobs URL)
+                </label>
+                <input
+                  id="ad-link"
+                  name="advertisementLink"
+                  type="url"
+                  placeholder="https://candidates.myfuturejobs.gov.my/jobs/..."
+                />
+                <span class="field__error">Please enter a valid URL starting with https:// or http://.</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Candidate Outcome Table -->
+          <section class="card" aria-labelledby="sec-candidates" style="margin-block-start: 1.25rem;">
+            <div class="card__head">
+              <div>
+                <h2 id="sec-candidates">Candidate Interview Outcomes</h2>
+                <p class="muted small">
+                  Record each candidate's details, educational level (1–8), interview result, and remarks if failed.
+                </p>
+              </div>
+              <div class="card__actions">
+                <button type="button" id="btn-add-row" class="btn btn--ghost btn--sm">
+                  + Add Candidate Row
+                </button>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th scope="col" style="text-align: center;">NO</th>
+                    <th scope="col" style="min-inline-size: 135px;">NRIC</th>
+                    <th scope="col" style="min-inline-size: 165px;">Name</th>
+                    <th scope="col" style="min-inline-size: 120px;">Mobile No</th>
+                    <th scope="col" style="min-inline-size: 165px;">Email</th>
+                    <th scope="col" style="min-inline-size: 100px;">Gender</th>
+                    <th scope="col" style="min-inline-size: 210px;">Educational Level</th>
+                    <th scope="col" style="min-inline-size: 120px;">Result</th>
+                    <th scope="col" style="min-inline-size: 185px;">Remark (If Failed)</th>
+                    <th scope="col" class="col-action no-print" style="inline-size: 44px;"></th>
+                  </tr>
+                </thead>
+                <tbody id="candidate-tbody"></tbody>
+              </table>
+            </div>
+
+            <details class="details-box">
+              <summary>Educational Level Legend (1 – 8)</summary>
+              <ol class="edu-list" style="margin-block-start: 0.6rem;">
+                <li>Primary School or Below</li>
+                <li>PMR / PT3 or Equivalent</li>
+                <li>SPM / SKM Level 1 / SKM Level 2 / SKM Level 3</li>
+                <li>STPM or Equivalent</li>
+                <li>Diploma / Advanced Diploma / Graduate Diploma / DKM Level 4 / DLM Level 5</li>
+                <li>Bachelor or Equivalent</li>
+                <li>Master or Equivalent</li>
+                <li>PhD or Equivalent</li>
+              </ol>
+            </details>
+          </section>
+
+          <!-- Declarations -->
+          <section class="card" aria-labelledby="sec-declarations" style="margin-block-start: 1.25rem;">
+            <div class="card__head">
+              <h2 id="sec-declarations">Declarations &amp; Verification</h2>
+              <span class="pill pill--blue">Section 3 of 3</span>
+            </div>
+
+            <div class="two-col">
+              <!-- Employer's Declaration -->
+              <div class="decl-box">
+                <h3>EMPLOYER'S DECLARATION</h3>
+
+                <div class="sig-pad-wrap">
+                  <div class="sig-pad-head">
+                    <span class="field__label">Signature</span>
+                    <button
+                      type="button"
+                      class="btn btn--ghost btn--sm no-print clear-sig-btn"
+                      data-target="sig-employer"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                  <canvas
+                    id="sig-employer"
+                    class="sig-canvas"
+                    aria-label="Employer signature pad"
+                  ></canvas>
+                </div>
+
+                <div class="field">
+                  <label class="field__label" for="decl-emp-name">Name</label>
+                  <input id="decl-emp-name" name="declEmpName" type="text" placeholder="Full Name" />
+                </div>
+
+                <div class="field">
+                  <label class="field__label" for="decl-emp-pos">Position</label>
+                  <input id="decl-emp-pos" name="declEmpPos" type="text" placeholder="e.g. HR Manager" />
+                </div>
+
+                <div class="field">
+                  <label class="field__label" for="decl-emp-date">Date</label>
+                  <input id="decl-emp-date" name="declEmpDate" type="date" />
+                </div>
+
+                <div class="field">
+                  <span class="field__label">Official Stamp of Employer</span>
+                  <div class="stamp-box">Official Employer Stamp Area</div>
+                </div>
+              </div>
+
+              <!-- PERKESO Officer's Declaration -->
+              <div class="decl-box">
+                <h3>PERKESO OFFICER'S DECLARATION</h3>
+
+                <div class="sig-pad-wrap">
+                  <div class="sig-pad-head">
+                    <span class="field__label">Signature</span>
+                    <button
+                      type="button"
+                      class="btn btn--ghost btn--sm no-print clear-sig-btn"
+                      data-target="sig-perkeso"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                  <canvas
+                    id="sig-perkeso"
+                    class="sig-canvas"
+                    aria-label="PERKESO Officer signature pad"
+                  ></canvas>
+                </div>
+
+                <div class="field">
+                  <label class="field__label" for="decl-perkeso-name">Name</label>
+                  <input id="decl-perkeso-name" name="declPerkesoName" type="text" placeholder="Officer Full Name" />
+                </div>
+
+                <div class="field">
+                  <label class="field__label" for="decl-perkeso-pos">Position</label>
+                  <input id="decl-perkeso-pos" name="declPerkesoPos" type="text" placeholder="e.g. Employment Officer" />
+                </div>
+
+                <div class="field">
+                  <label class="field__label" for="decl-perkeso-date">Date</label>
+                  <input id="decl-perkeso-date" name="declPerkesoDate" type="date" />
+                </div>
+
+                <div class="field">
+                  <span class="field__label">Official Stamp of PERKESO Officer</span>
+                  <div class="stamp-box">Official PERKESO Stamp Area</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="note note--info">
+              <label class="check-line" for="decl-agree">
+                <input id="decl-agree" name="declAgree" type="checkbox" required />
+                <span>
+                  I declare that all information given above is correct and valid. I truly understand that should there be incorrect or false information in this report, may cause delay in processing or potential rejection of the application.
+                </span>
+              </label>
+            </div>
+
+            <div class="card__actions no-print" style="justify-content: flex-end;">
+              <button type="submit" class="btn btn--primary">
+                Validate &amp; Print Report
+              </button>
+            </div>
+          </section>
+        </form>
+      </main>
+    </div>
+
+    <!-- Native <dialog> for Reset Confirmation -->
+    <dialog id="reset-dialog" class="modal" aria-labelledby="reset-dialog-title">
+      <form method="dialog">
+        <div class="modal__head">
+          <h2 id="reset-dialog-title">Reset Hiring Outcome Report?</h2>
+          <button type="submit" value="cancel" class="icon-btn" aria-label="Close">✕</button>
+        </div>
+        <div class="modal__body">
+          <p class="muted">
+            This will clear all employer fields, candidate rows, and signatures saved in this browser. This action cannot be undone.
+          </p>
+        </div>
+        <div class="modal__foot">
+          <button type="submit" value="cancel" class="btn btn--ghost btn--sm">Cancel</button>
+          <button type="submit" value="confirm" class="btn btn--danger btn--sm">Yes, Reset Everything</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script>
+      (() => {
+        const STORAGE_KEY = "mfj_hor_report_v1";
+
+        const EDUCATION_LEVELS = [
+          { value: "1", label: "1. Primary School or Below" },
+          { value: "2", label: "2. PMR / PT3 or Equivalent" },
+          { value: "3", label: "3. SPM / SKM Level 1 / SKM Level 2 / SKM Level 3" },
+          { value: "4", label: "4. STPM or Equivalent" },
+          { value: "5", label: "5. Diploma / Advanced Diploma / Graduate Diploma / DKM Level 4 / DLM Level 5" },
+          { value: "6", label: "6. Bachelor or Equivalent" },
+          { value: "7", label: "7. Master or Equivalent" },
+          { value: "8", label: "8. PhD or Equivalent" },
+        ];
+
+        const form = document.getElementById("hor-form");
+        const tbody = document.getElementById("candidate-tbody");
+        const saveStatus = document.getElementById("save-status");
+        const resetDialog = document.getElementById("reset-dialog");
+
+        const statTotal = document.getElementById("stat-total");
+        const statPass = document.getElementById("stat-pass");
+        const statFail = document.getElementById("stat-fail");
+        const statOther = document.getElementById("stat-other");
+
+        function createEmptyRow() {
+          return {
+            nric: "",
+            name: "",
+            mobile: "",
+            email: "",
+            gender: "",
+            education: "",
+            result: "",
+            remark: "",
+          };
+        }
+
+        function createInitialRows(count = 10) {
+          return Array.from({ length: count }, () => createEmptyRow());
+        }
+
+        let state = {
+          fields: {},
+          rows: createInitialRows(10),
+          signatures: {
+            "sig-employer": "",
+            "sig-perkeso": "",
+          },
+        };
+
+        function setSaveBadge(text, tone = "green") {
+          saveStatus.textContent = text;
+          saveStatus.className = `pill pill--${tone}`;
+        }
+
+        function saveState() {
+          try {
+            const fields = {};
+            const formData = new FormData(form);
+            for (const [k, v] of formData.entries()) {
+              if (!k.startsWith("row_")) {
+                fields[k] = v;
+              }
+            }
+            fields.declAgree = document.getElementById("decl-agree").checked;
+            state.fields = fields;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            setSaveBadge("Saved locally", "green");
+          } catch {
+            setSaveBadge("Local save unavailable", "amber");
+          }
+        }
+
+        function updateStats() {
+          let total = 0;
+          let pass = 0;
+          let fail = 0;
+          let other = 0;
+
+          for (const row of state.rows) {
+            const hasIdentity = row.nric.trim() !== "" || row.name.trim() !== "";
+            if (hasIdentity || row.result !== "") {
+              total += 1;
+            }
+            if (row.result === "Pass") pass += 1;
+            else if (row.result === "Fail") fail += 1;
+            else if (row.result === "Absent" || row.result === "Pending") other += 1;
+          }
+
+          statTotal.textContent = String(total);
+          statPass.textContent = String(pass);
+          statFail.textContent = String(fail);
+          statOther.textContent = String(other);
+        }
+
+        function renderRows() {
+          tbody.innerHTML = "";
+          state.rows.forEach((row, idx) => {
+            const tr = document.createElement("tr");
+
+            const tdNo = document.createElement("td");
+            tdNo.className = "row-num";
+            tdNo.textContent = String(idx + 1);
+            tr.appendChild(tdNo);
+
+            const makeInput = (key, type, placeholder, extraClass = "") => {
+              const td = document.createElement("td");
+              const input = document.createElement("input");
+              input.type = type;
+              input.name = `row_${idx}_${key}`;
+              input.placeholder = placeholder;
+              input.value = row[key] || "";
+              if (extraClass) input.className = extraClass;
+              input.setAttribute("aria-label", `Row ${idx + 1} ${key}`);
+              input.addEventListener("input", () => {
+                state.rows[idx][key] = input.value;
+                updateStats();
+                saveState();
+              });
+              td.appendChild(input);
+              return { td, input };
+            };
+
+            tr.appendChild(makeInput("nric", "text", "900101-14-1234").td);
+            tr.appendChild(makeInput("name", "text", "Candidate Full Name").td);
+            tr.appendChild(makeInput("mobile", "tel", "01X-XXXXXXX").td);
+            tr.appendChild(makeInput("email", "email", "name@email.com").td);
+
+            // Gender
+            const tdGender = document.createElement("td");
+            const selGender = document.createElement("select");
+            selGender.name = `row_${idx}_gender`;
+            selGender.setAttribute("aria-label", `Row ${idx + 1} gender`);
+            [
+              { value: "", label: "— Select —" },
+              { value: "Male", label: "Male" },
+              { value: "Female", label: "Female" },
+            ].forEach((opt) => {
+              const o = document.createElement("option");
+              o.value = opt.value;
+              o.textContent = opt.label;
+              selGender.appendChild(o);
+            });
+            selGender.value = row.gender || "";
+            selGender.addEventListener("change", () => {
+              state.rows[idx].gender = selGender.value;
+              saveState();
+            });
+            tdGender.appendChild(selGender);
+            tr.appendChild(tdGender);
+
+            // Education Level
+            const tdEdu = document.createElement("td");
+            const selEdu = document.createElement("select");
+            selEdu.name = `row_${idx}_education`;
+            selEdu.setAttribute("aria-label", `Row ${idx + 1} educational level`);
+            const emptyEdu = document.createElement("option");
+            emptyEdu.value = "";
+            emptyEdu.textContent = "— Select Level (1–8) —";
+            selEdu.appendChild(emptyEdu);
+            EDUCATION_LEVELS.forEach((opt) => {
+              const o = document.createElement("option");
+              o.value = opt.value;
+              o.textContent = opt.label;
+              selEdu.appendChild(o);
+            });
+            selEdu.value = row.education || "";
+            selEdu.addEventListener("change", () => {
+              state.rows[idx].education = selEdu.value;
+              saveState();
+            });
+            tdEdu.appendChild(selEdu);
+            tr.appendChild(tdEdu);
+
+            // Result
+            const tdRes = document.createElement("td");
+            const selRes = document.createElement("select");
+            selRes.name = `row_${idx}_result`;
+            selRes.className = "result-select";
+            selRes.dataset.result = row.result || "";
+            selRes.setAttribute("aria-label", `Row ${idx + 1} result`);
+            [
+              { value: "", label: "— Result —" },
+              { value: "Pass", label: "Pass" },
+              { value: "Fail", label: "Fail" },
+              { value: "Absent", label: "Absent" },
+              { value: "Pending", label: "Pending" },
+            ].forEach((opt) => {
+              const o = document.createElement("option");
+              o.value = opt.value;
+              o.textContent = opt.label;
+              selRes.appendChild(o);
+            });
+            selRes.value = row.result || "";
+            tdRes.appendChild(selRes);
+            tr.appendChild(tdRes);
+
+            // Remark
+            const { td: tdRem, input: remInput } = makeInput(
+              "remark",
+              "text",
+              row.result === "Fail" ? "Reason for failure (required)" : "Optional remark"
+            );
+            remInput.required = row.result === "Fail";
+            tr.appendChild(tdRem);
+
+            selRes.addEventListener("change", () => {
+              state.rows[idx].result = selRes.value;
+              selRes.dataset.result = selRes.value;
+              remInput.required = selRes.value === "Fail";
+              remInput.placeholder =
+                selRes.value === "Fail" ? "Reason for failure (required)" : "Optional remark";
+              updateStats();
+              saveState();
+            });
+
+            // Remove Row Action
+            const tdAct = document.createElement("td");
+            tdAct.className = "col-action no-print";
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "icon-btn icon-btn--danger";
+            delBtn.title = "Remove row";
+            delBtn.setAttribute("aria-label", `Remove row ${idx + 1}`);
+            delBtn.textContent = "✕";
+            delBtn.disabled = state.rows.length <= 1;
+            delBtn.addEventListener("click", () => {
+              if (state.rows.length > 1) {
+                state.rows.splice(idx, 1);
+                renderRows();
+                updateStats();
+                saveState();
+              }
+            });
+            tdAct.appendChild(delBtn);
+            tr.appendChild(tdAct);
+
+            tbody.appendChild(tr);
+          });
+        }
+
+        // Signature Pad Setup
+        const sigPads = {};
+        function setupSignaturePad(canvasId) {
+          const canvas = document.getElementById(canvasId);
+          const ctx = canvas.getContext("2d");
+          let drawing = false;
+
+          function resizeCanvas() {
+            const rect = canvas.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            const prevData = state.signatures[canvasId];
+            canvas.width = Math.max(200, Math.floor(rect.width * dpr));
+            canvas.height = Math.max(100, Math.floor(rect.height * dpr));
+            ctx.scale(dpr, dpr);
+            ctx.lineWidth = 2;
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+            ctx.strokeStyle = "#1f2937";
+            if (prevData) {
+              const img = new Image();
+              img.onload = () => ctx.drawImage(img, 0, 0, rect.width, rect.height);
+              img.src = prevData;
+            }
+          }
+
+          function getPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+          }
+
+          canvas.addEventListener("pointerdown", (e) => {
+            drawing = true;
+            canvas.setPointerCapture(e.pointerId);
+            const p = getPos(e);
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+          });
+
+          canvas.addEventListener("pointermove", (e) => {
+            if (!drawing) return;
+            const p = getPos(e);
+            ctx.lineTo(p.x, p.y);
+            ctx.stroke();
+          });
+
+          const endDraw = () => {
+            if (!drawing) return;
+            drawing = false;
+            state.signatures[canvasId] = canvas.toDataURL("image/png");
+            saveState();
+          };
+
+          canvas.addEventListener("pointerup", endDraw);
+          canvas.addEventListener("pointercancel", endDraw);
+
+          sigPads[canvasId] = {
+            clear() {
+              const rect = canvas.getBoundingClientRect();
+              ctx.clearRect(0, 0, rect.width, rect.height);
+              state.signatures[canvasId] = "";
+              saveState();
+            },
+            restore() {
+              resizeCanvas();
+            },
+          };
+
+          resizeCanvas();
+          window.addEventListener("resize", resizeCanvas);
+        }
+
+        setupSignaturePad("sig-employer");
+        setupSignaturePad("sig-perkeso");
+
+        document.querySelectorAll(".clear-sig-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const target = btn.dataset.target;
+            sigPads[target]?.clear();
+          });
+        });
+
+        // Apply saved state
+        function loadState() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return;
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === "object") {
+              state.fields = parsed.fields || {};
+              state.rows = Array.isArray(parsed.rows) && parsed.rows.length > 0 ? parsed.rows : createInitialRows(10);
+              state.signatures = parsed.signatures || { "sig-employer": "", "sig-perkeso": "" };
+            }
+          } catch {
+            // Ignore malformed storage
+          }
+        }
+
+        function hydrateFormFields() {
+          for (const [k, v] of Object.entries(state.fields)) {
+            const el = form.elements.namedItem(k);
+            if (!el) continue;
+            if (el.type === "checkbox") {
+              el.checked = Boolean(v);
+            } else {
+              el.value = v;
+            }
+          }
+          sigPads["sig-employer"]?.restore();
+          sigPads["sig-perkeso"]?.restore();
+        }
+
+        form.addEventListener("input", (e) => {
+          if (!e.target.name?.startsWith("row_")) {
+            saveState();
+          }
+        });
+
+        document.getElementById("btn-add-row").addEventListener("click", () => {
+          state.rows.push(createEmptyRow());
+          renderRows();
+          updateStats();
+          saveState();
+        });
+
+        // Print
+        document.getElementById("btn-print").addEventListener("click", () => {
+          window.print();
+        });
+
+        // Form Submit (Validate & Print)
+        form.addEventListener("submit", (e) => {
+          e.preventDefault();
+          if (!form.reportValidity()) {
+            setSaveBadge("Please complete required fields", "red");
+            return;
+          }
+          window.print();
+        });
+
+        // Sample Data
+        document.getElementById("btn-sample").addEventListener("click", () => {
+          state.fields = {
+            positionTitle: "Junior Software Engineer",
+            companyName: "TechNova Solutions Sdn Bhd",
+            companyRegNo: "202101012345 (1412345-K)",
+            socsoCode: "E9988776655",
+            employerMobile: "012-3456789",
+            employerEmail: "hr@technova.com.my",
+            interviewDateTime: "2026-11-30T10:00",
+            interviewLocation: "Menara PERKESO, Jalan Ampang, Kuala Lumpur",
+            advertisementLink: "https://candidates.myfuturejobs.gov.my/jobs/example-12345",
+            declEmpName: "Nurul Aini binti Razak",
+            declEmpPos: "Talent Acquisition Lead",
+            declEmpDate: "2026-11-30",
+            declPerkesoName: "Ahmad Faizal bin Hassan",
+            declPerkesoPos: "Employment Services Officer",
+            declPerkesoDate: "2026-11-30",
+            declAgree: true,
+          };
+
+          state.rows = [
+            {
+              nric: "980412-14-5123",
+              name: "Muhammad Arif bin Ismail",
+              mobile: "013-8821940",
+              email: "arif.ismail@email.com",
+              gender: "Male",
+              education: "6",
+              result: "Pass",
+              remark: "",
+            },
+            {
+              nric: "991105-10-6322",
+              name: "Siti Nurhaliza binti Omar",
+              mobile: "017-5541209",
+              email: "siti.omar@email.com",
+              gender: "Female",
+              education: "6",
+              result: "Pass",
+              remark: "",
+            },
+            {
+              nric: "970820-08-4411",
+              name: "Tan Wei Ming",
+              mobile: "016-3391822",
+              email: "weiming.tan@email.com",
+              gender: "Male",
+              education: "5",
+              result: "Fail",
+              remark: "Lacks required backend API experience",
+            },
+            {
+              nric: "000214-01-7814",
+              name: "Kavitha a/p Subramaniam",
+              mobile: "019-7723410",
+              email: "kavitha.s@email.com",
+              gender: "Female",
+              education: "6",
+              result: "Absent",
+              remark: "Did not attend scheduled slot",
+            },
+            ...createInitialRows(6),
+          ];
+
+          hydrateFormFields();
+          renderRows();
+          updateStats();
+          saveState();
+          setSaveBadge("Sample data loaded", "blue");
+        });
+
+        // CSV Export (matches original Excel structure)
+        function csvCell(val) {
+          const s = String(val ?? "");
+          if (/[",\n\r]/.test(s)) {
+            return `"${s.replaceAll('"', '""')}"`;
+          }
+          return s;
+        }
+
+        document.getElementById("btn-export-csv").addEventListener("click", () => {
+          saveState();
+          const f = state.fields;
+          const lines = [
+            ["", "HIRING OUTCOME REPORT"],
+            ["", "A.", "Position Title (As posted in MYFutureJobs)", f.positionTitle || ""],
+            ["", "B.", "Company Name", f.companyName || ""],
+            ["", "C.", "Company Registration No (SSM/ROB/ROC etc)", f.companyRegNo || ""],
+            ["", "D.", "SOCSO Employer Code (If Applicable)", f.socsoCode || ""],
+            ["", "E.", "Employer Mobile No", f.employerMobile || ""],
+            ["", "F.", "Employer Email", f.employerEmail || ""],
+            ["", "G.", "Interview Date & Time", f.interviewDateTime || ""],
+            ["", "H.", "Interview Location", f.interviewLocation || ""],
+            ["", "I.", "Advertisement Link", f.advertisementLink || ""],
+            [],
+            ["", "NO", "NRIC", "Name", "Mobile No", "Email", "Gender", "Educational Level", "Result", "Remark (If Failed)"],
+          ];
+
+          state.rows.forEach((r, idx) => {
+            const eduObj = EDUCATION_LEVELS.find((e) => e.value === r.education);
+            lines.push([
+              "",
+              idx + 1,
+              r.nric,
+              r.name,
+              r.mobile,
+              r.email,
+              r.gender,
+              eduObj ? eduObj.label : r.education,
+              r.result,
+              r.remark,
+            ]);
+          });
+
+          lines.push(
+            [],
+            ["", "", "EMPLOYER'S DECLARATION", "", "PERKESO OFFICER'S DECLARATION"],
+            ["", "", "Name", f.declEmpName || "", "Name", f.declPerkesoName || ""],
+            ["", "", "Position", f.declEmpPos || "", "Position", f.declPerkesoPos || ""],
+            ["", "", "Date", f.declEmpDate || "", "Date", f.declPerkesoDate || ""]
+          );
+
+          const csvContent = lines.map((row) => row.map(csvCell).join(",")).join("\r\n");
+          const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "Hiring_Outcome_Report.csv";
+          a.click();
+          URL.revokeObjectURL(url);
+        });
+
+        // Reset Confirmation Dialog (Native <dialog>)
+        document.getElementById("btn-reset-open").addEventListener("click", () => {
+          resetDialog.showModal();
+        });
+
+        resetDialog.addEventListener("close", () => {
+          if (resetDialog.returnValue === "confirm") {
+            localStorage.removeItem(STORAGE_KEY);
+            form.reset();
+            state = {
+              fields: {},
+              rows: createInitialRows(10),
+              signatures: { "sig-employer": "", "sig-perkeso": "" },
+            };
+            sigPads["sig-employer"]?.clear();
+            sigPads["sig-perkeso"]?.clear();
+            renderRows();
+            updateStats();
+            setSaveBadge("Form reset", "amber");
+          }
+        });
+
+        // Init
+        loadState();
+        hydrateFormFields();
+        renderRows();
+        updateStats();
+      })();
+    </script>
+  </body>
+</html>
