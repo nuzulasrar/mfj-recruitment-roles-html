@@ -355,6 +355,16 @@
       .rec04-report-section__body{padding-block:.875rem}
     }
   </style>
+<style>
+  /* REC-05: the wider verification table scrolls inside the HOR review. */
+  :is(.rec02-review,.rec04-report) .rec05-hor-candidates{min-inline-size:870px}
+  :is(.rec02-review,.rec04-report) .rec05-hor-candidates :is(th,td){padding:9px 10px;vertical-align:top;line-height:1.4}
+  :is(.rec02-review,.rec04-report) .rec05-hor-candidates :is(th,td):nth-child(2),
+  :is(.rec02-review,.rec04-report) .rec05-hor-candidates :is(th,td):nth-child(4){white-space:nowrap}
+  :is(.rec02-review,.rec04-report) .rec05-hor-candidates td:nth-child(5){overflow-wrap:anywhere;min-inline-size:125px}
+  :is(.rec02-review,.rec04-report) .rec05-hor-candidates td:nth-child(9){min-inline-size:100px;overflow-wrap:anywhere}
+  :is(.rec02-review,.rec04-report) .rec05-hor-candidates a{text-decoration:underline;text-underline-offset:2px}
+</style>
 </head>
   <body>
     <div id="root"></div>
@@ -6069,10 +6079,48 @@ function rec04EndorsedReport(db, papdCase, job) {
     form.formType === type && form.decision === 'Endorsed') ?? null;
 }
 
+
+function recDemoSeededReport(job,report) {
+  const fixtures=[
+    ['RC-2026-000412','HOR-2026-00731'],['RC-2026-000402','HOR-2026-00702'],
+    ['RC-2026-000395','BAT-2026-01188'],['RC-2026-000409','HOR-2026-00718'],
+    ['RC-2026-000352','HOR-2026-00655'],['RC-2026-000341','BAT-2026-01102'],
+    ['RC-2026-000347','HOR-2026-00668'],['RC-2026-000356','HOR-2026-00680']
+  ];
+  return fixtures.some(([id,ref])=>job.id===id&&report?.id===ref&&report.formType===ref.slice(0,3));
+}
+function recDemoOutcomeRemark(result) {
+  if (/^(rejected|failed?|gagal|unsuccessful|not hired|not met)$/i.test(String(result??'').trim()))
+    return 'Sample: Did not meet the interview criteria.';
+  if (/^(hired|pass(?:ed)?|lulus|successful|met)$/i.test(String(result??'').trim()))
+    return 'Sample: Met the interview criteria.';
+  return '';
+}
+function recDemoReportValues(job,report,employer,interviews,officers) {
+  const sample=recDemoSeededReport(job,report);
+  const digital=(report.formType==='BAT'?report.batData:report.horData)??{};
+  const officer=officers.find(person=>person.name===report.endorsedBy)??officers.find(person=>person.id===job.officerId);
+  const caseInterview=interviews.find(entry=>entry.id===digital.interviewId)??interviews[0];
+  return {sample,
+    employerPhone:digital.employerMobile||employer.phone||(sample?'000-000 0000':null),
+    employerEmail:digital.employerEmail||employer.email||(sample?'hr@example.test':null),
+    employerCode:digital.socsoCode||employer.socsoCode||(sample?(job.msic?'SOCSO-'+job.msic:'DEMO-SOCSO'):null),
+    interviewDate:digital.interviewDateTime||caseInterview?.date,
+    interviewLocation:digital.interviewLocation||(caseInterview?.mode?.toLowerCase().includes('online')?'Online interview':caseInterview&&employer.address)||
+      (sample?'Sample interview location (not recorded)':null),
+    advert:digital.advertisementLink||job.advertisementLink||(sample&&job.vacancyId?'https://example.test/vacancies/'+encodeURIComponent(job.vacancyId):null),
+    officerName:digital.declPerkesoName||report.endorsedBy,
+    officerPosition:digital.declPerkesoPos||(sample&&report.endorsedBy&&officer?.name===report.endorsedBy?'Recruitment Officer'+(officer.group?' ('+officer.group+')':''):null),
+    officerDate:digital.declPerkesoDate||report.endorsedAt
+  };
+}
 function Rec04PapdReport({papdCase, job, report, db, interviews, close}) {
+  const viewer = R();
   const isBat = report.formType === 'BAT';
   const digital = isBat ? report.batData : report.horData;
+  const employerDeclaration = rec06ReportEmployerDeclaration(job,report);
   const employer = db.employers.find(entry => entry.id === job.employerId) ?? {};
+  const detail = recDemoReportValues(job,report,employer,interviews,db.officers);
   const candidates = db.candidates.filter(entry => entry.caseId === job.id);
   const candidateById = new Map(candidates.map(candidate => [candidate.id, candidate]));
   const linkedInterview = interviews.find(entry => entry.id === digital?.interviewId);
@@ -6087,38 +6135,42 @@ function Rec04PapdReport({papdCase, job, report, db, interviews, close}) {
   const fields = items => I.jsx(H,{items:items.map(([label,value])=>[label,returned(value)])});
   const section = (label,body,variant) => I.jsxs('section',{className:'rec04-report-section'+(variant?' rec04-report-section--'+variant:''),
     children:[I.jsx('h3',{children:label}),I.jsx('div',{className:'rec04-report-section__body',children:body})]});
-  const table = rows.length ? I.jsx('div',{className:'rec02-scroll',tabIndex:0,role:'region','aria-label':'Local candidate interview results',
+  const batTable = () => rows.length ? I.jsx('div',{className:'rec02-scroll',tabIndex:0,role:'region','aria-label':'Local candidate interview results',
     children:I.jsxs('table',{className:'rec02-candidates',children:[
       I.jsx('thead',{children:I.jsx('tr',{children:['No.','Candidate name','NRIC','Interview date','Result','Remarks'].map(label=>I.jsx('th',{scope:'col',children:label},label))})}),
       I.jsx('tbody',{children:rows.map((row,index)=>{
+        const result=returned(row.result);
+        const remark=returned(row.remark)||(detail.sample?recDemoOutcomeRemark(result):'');
         const lastFour = String(row.nric ?? '').replace(/\D/g,'').slice(-4);
-        return I.jsxs('tr',{children:[index+1,returned(row.name) ?? '—',lastFour ? '••••••-••-'+lastFour : '—',F(row.date,true),returned(row.result) ?? '—',returned(row.remark) ?? '—'].map((value,col)=>I.jsx('td',{children:value},col))},index);
+        return I.jsxs('tr',{children:[index+1,returned(row.name) ?? '—',lastFour ? '••••••-••-'+lastFour : '—',F(row.date,true),result ?? 'Pending',remark || '—'].map((value,col)=>I.jsx('td',{children:value},col))},index);
       })})
     ]})
   }) : I.jsx('p',{className:'muted',children:'No candidate interview rows are available for this form.'});
   const blocks = [
     section('Application information',fields([
       ['Form reference',report.id],...(papdCase ? [['PAPD case',papdCase.id]] : []),['Job order',job.id],['Hiring type',job.hiringType],
-      ['Submitted',F(report.submittedAt,true)],['Endorsed',F(report.endorsedAt,true)],['Employer justification',report.justification]
+      ['Submitted',F(report.submittedAt,true)],['Endorsed',report.endorsedAt?F(report.endorsedAt,true):'Not yet endorsed'],['Employer justification',report.justification]
     ]),'application'),
     section('Employer and job details',fields([
       ['Employer',digital?.companyName || employer.name],['Registration number',digital?.companyRegNo || employer.regNo],
-      ['PERKESO employer code',digital?.socsoCode || employer.socsoCode],['Employer phone',digital?.employerMobile],['Employer email',digital?.employerEmail],
-      ['Job title',digital?.positionTitle || job.title],['Vacancy ID',job.vacancyId],['State',job.jobState],['Interview date and time',F(digital?.interviewDateTime || linkedInterview?.date,true)],
-      ['Interview location',digital?.interviewLocation],['Vacancy advertisement',digital?.advertisementLink],
+      ['PERKESO employer code',detail.employerCode],['Employer phone',detail.employerPhone],['Employer email',detail.employerEmail],
+      ['Job title',digital?.positionTitle || job.title],['Vacancy ID',job.vacancyId],['State',job.jobState],['Interview date and time',detail.interviewDate?F(detail.interviewDate,true):'No interview recorded'],
+      ['Interview location',detail.interviewLocation],['Vacancy advertisement',detail.advert],
       ['Posts requested',job.postsRequested],['Posts filled locally',job.postsFilledLocally],[isBat?'Vacant quota (BAT)':'Unfilled posts (HOR)',report.unfilledPosts]
     ])),
-    section(isBat?'Local candidates interviewed (BAT)':'Candidate interview outcomes (HOR)',table),
+    section(isBat?'Local candidates interviewed (BAT)':'Candidate interview outcomes (HOR)',isBat ? batTable() :
+      I.jsx(Rec05HorCandidateTable,{rows:rec05HorCandidateRows(job,report,candidates,interviews),canViewContacts:rec05CanViewHorContacts(viewer,job)})),
     section('Declarations and verification',fields([
-      ['Employer representative',digital?.declEmpName],['Employer position',digital?.declEmpPos],['Employer declaration date',F(digital?.declEmpDate)],
-      ['PERKESO officer',digital?.declPerkesoName || report.endorsedBy],['Officer position',digital?.declPerkesoPos],['Officer declaration date',F(digital?.declPerkesoDate)]
+      [employerDeclaration?.sample?'Employer representative (sample)':'Employer representative',employerDeclaration.name],
+      ['Employer position',employerDeclaration.position],['Employer declaration date',F(employerDeclaration.date)],
+      ['PERKESO officer',detail.officerName || 'Not yet recorded'],['Officer position',detail.officerPosition || 'Not yet recorded'],['Officer declaration date',detail.officerDate?F(detail.officerDate):'Not yet recorded']
     ]))
   ];
   return I.jsx(Ki,{open:true,wide:'xl',className:'rec04-report-dialog',title:isBat?'BAT Interview Declaration Form':'Hiring Outcome Report (HOR)',
     subtitle:report.id+(report.decision === 'Endorsed' ? ' · Read-only endorsed form' : ' · Read-only submitted form'),onClose:close,
     footer:I.jsx('button',{type:'button',className:'btn btn--ghost',onClick:close,children:'Close'}),
     children:I.jsxs('div',{className:'rec04-report',children:[
-      !digital && I.jsx('p',{className:'note',children:'The original digital form is not stored for this record. Available endorsement and interview details are shown below.'}),
+      (detail.sample||!digital) && I.jsx('p',{className:'note',children:detail.sample?'Demo report. Sample details fill gaps in the original record.':'The original digital form is not stored for this record. Available endorsement and interview details are shown below.'}),
       ...blocks
     ]})
   });
@@ -6605,19 +6657,96 @@ function OP({ c: job }) {
     ],
   });
 }
-function kP({c:e}){let{db:t}=L(),n=t.reassignments.filter(t=>t.caseId===e.id);return(0,I.jsx)(V,{id:`history`,title:`Reassignment record`,res:`reassignmentRecord`,children:(0,I.jsx)(za,{caption:`Reassignments of this case`,rows:n,rowKey:e=>e.id,empty:`This case has not been reassigned.`,columns:[{key:`from`,header:`From officer`,value:e=>e.fromOfficer},{key:`to`,header:`To`,value:e=>e.to},{key:`reason`,header:`Reason`,value:e=>e.reason},{key:`by`,header:`Reassigned by`,value:e=>e.by},{key:`at`,header:`Date`,value:e=>e.at,render:e=>F(e.at,!0)}]})})}function AP({c:e}){let t=R(),{db:n}=L(),[r,i]=(0,v.useState)(!1),a=jr(n,e.id),o=t.role,s=a.letter,c=!!s&&z(o,`letter`,`R`),l=!a.exemption.exempt&&!s;return(0,I.jsxs)(V,{id:`papd`,title:o===`employer`?`PAPD result`:`PAPD`,res:`papdIntake`,actions:c&&(0,I.jsx)(`button`,{type:`button`,className:`btn btn--primary btn--sm`,onClick:()=>i(!0),children:`View and download letter`}),children:[a.exemption.exempt&&(0,I.jsxs)(`p`,{className:`note note--warn`,children:[`PAPD is not needed for this vacancy (`,a.exemption.rule.split(`:`)[0].toLowerCase(),`).`,` `,o===`employer`?`Please continue your application in XpatGateway. No PAPD letter is issued.`:`The employer was notified and directed to XpatGateway.`]}),l&&(0,I.jsx)(`p`,{className:`note`,children:o===`employer`?`Your HOR / BAT is being reviewed by PAPD. You will be notified when the decision letter is ready.`:`The case is being reviewed by PAPD.`}),(0,I.jsx)(H,{items:[[`PAPD reference`,a.id],[`Date received by PAPD`,F(a.receivedAt,!0)],[`Exemption result`,a.exemption.exempt?`Exempt`:`Not exempt`],...o===`employer`?[]:[[`Rule applied`,a.exemption.rule]],...z(o,`papdResult`,`R`)||c?[[`Decision`,s?(0,I.jsx)(B,{tone:s.type===`Rejection`?`red`:`green`,children:s.type===`Rejection`?`Not supported`:`Supported`},`d`):`—`],[`Number approved`,s?`${s.numberApproved} of ${a.postsAsked}`:`—`],[`Letter`,s?`${s.ref} · ${F(s.date)}`:`—`]]:[]]}),s?.type===`Rejection`&&o===`employer`&&(0,I.jsx)(`p`,{className:`muted small`,children:`You may advertise the vacancy again; PERKESO will keep sending you local candidates.`}),s?.type===`Rejection`&&o===`officer`&&(0,I.jsx)(`p`,{className:`muted small`,children:`The vacancy can be advertised again, or the case closed.`}),c&&(0,I.jsx)(ro,{pc:a,open:r,onClose:()=>i(!1)})]})}function Rec02HorReview({ job, report, db, reviewer, eligibility, interviews, allAnswered, allYes, question, reason, setReason, modal, setModal, onDecision }) {
+function kP({c:e}){let{db:t}=L(),n=t.reassignments.filter(t=>t.caseId===e.id);return(0,I.jsx)(V,{id:`history`,title:`Reassignment record`,res:`reassignmentRecord`,children:(0,I.jsx)(za,{caption:`Reassignments of this case`,rows:n,rowKey:e=>e.id,empty:`This case has not been reassigned.`,columns:[{key:`from`,header:`From officer`,value:e=>e.fromOfficer},{key:`to`,header:`To`,value:e=>e.to},{key:`reason`,header:`Reason`,value:e=>e.reason},{key:`by`,header:`Reassigned by`,value:e=>e.by},{key:`at`,header:`Date`,value:e=>e.at,render:e=>F(e.at,!0)}]})})}function AP({c:e}){let t=R(),{db:n}=L(),[r,i]=(0,v.useState)(!1),a=jr(n,e.id),o=t.role,s=a.letter,c=!!s&&z(o,`letter`,`R`),l=!a.exemption.exempt&&!s;return(0,I.jsxs)(V,{id:`papd`,title:o===`employer`?`PAPD result`:`PAPD`,res:`papdIntake`,actions:c&&(0,I.jsx)(`button`,{type:`button`,className:`btn btn--primary btn--sm`,onClick:()=>i(!0),children:`View and download letter`}),children:[a.exemption.exempt&&(0,I.jsxs)(`p`,{className:`note note--warn`,children:[`PAPD is not needed for this vacancy (`,a.exemption.rule.split(`:`)[0].toLowerCase(),`).`,` `,o===`employer`?`Please continue your application in XpatGateway. No PAPD letter is issued.`:`The employer was notified and directed to XpatGateway.`]}),l&&(0,I.jsx)(`p`,{className:`note`,children:o===`employer`?`Your HOR / BAT is being reviewed by PAPD. You will be notified when the decision letter is ready.`:`The case is being reviewed by PAPD.`}),(0,I.jsx)(H,{items:[[`PAPD reference`,a.id],[`Date received by PAPD`,F(a.receivedAt,!0)],[`Exemption result`,a.exemption.exempt?`Exempt`:`Not exempt`],...o===`employer`?[]:[[`Rule applied`,a.exemption.rule]],...z(o,`papdResult`,`R`)||c?[[`Decision`,s?(0,I.jsx)(B,{tone:s.type===`Rejection`?`red`:`green`,children:s.type===`Rejection`?`Not supported`:`Supported`},`d`):`—`],[`Number approved`,s?`${s.numberApproved} of ${a.postsAsked}`:`—`],[`Letter`,s?`${s.ref} · ${F(s.date)}`:`—`]]:[]]}),s?.type===`Rejection`&&o===`employer`&&(0,I.jsx)(`p`,{className:`muted small`,children:`You may advertise the vacancy again; PERKESO will keep sending you local candidates.`}),s?.type===`Rejection`&&o===`officer`&&(0,I.jsx)(`p`,{className:`muted small`,children:`The vacancy can be advertised again, or the case closed.`}),c&&(0,I.jsx)(ro,{pc:a,open:r,onClose:()=>i(!1)})]})}
+function rec05HorCandidateRows(job, report, candidates, interviews) {
+  const clean = value => String(value ?? '').trim();
+  const digits = value => clean(value).replace(/\D/g, '');
+  const caseCandidates = candidates.filter(candidate => candidate.caseId === job.id);
+  const byId = new Map(caseCandidates.map(candidate => [String(candidate.id),candidate]));
+  const byNric = new Map(caseCandidates.map(candidate => [digits(candidate.ic ?? candidate.nric),candidate]).filter(([nric])=>nric));
+  const educationLabels = ['Primary School or Below','PMR / PT3 or Equivalent','SPM / SKM Level 1 / SKM Level 2 / SKM Level 3','STPM or Equivalent','Diploma or Equivalent','Bachelor or Equivalent','Master or Equivalent','PhD or Equivalent'];
+  const education = value => /^[1-8]$/.test(clean(value)) ? educationLabels[Number(value)-1] : clean(value);
+  const selectedInterview = interviews.find(interview => interview.caseId === job.id && interview.id === report.horData?.interviewId);
+  // Mock values for the three seeded candidates on this specific demo report only.
+  const demoGenders = job.id==='RC-2026-000412' && report.id==='HOR-2026-00731'
+    ? new Map([['c1','Male'],['c2','Female'],['c3','Female']]) : new Map();
+  const makeRow = (key, row, candidate, interview, candidateId) => {
+    const suppliedGender = clean(row?.gender) || clean(candidate?.gender) || clean(candidate?.profile?.gender);
+    const mockGender = !suppliedGender ? demoGenders.get(candidate?.id) : undefined;
+    const result = clean(row?.result) || clean(interview?.results?.[candidateId]) || clean(candidate?.interviewStatus);
+    const isFailed = /^(rejected|failed?|gagal|unsuccessful|not hired|not met)$/i.test(result);
+    const isPassed = /^(hired|pass(?:ed)?|lulus|successful|met)$/i.test(result);
+    const rawId = digits(row?.nric) || digits(candidate?.ic ?? candidate?.nric);
+    return {key,
+      nric:rawId.length>=4 ? '••••••-••-'+rawId.slice(-4) : '',
+      name:clean(row?.name) || clean(candidate?.name),
+      mobile:clean(row?.mobile) || clean(candidate?.phone ?? candidate?.mobile),
+      email:clean(row?.email) || clean(candidate?.email),
+      gender:suppliedGender || mockGender || '', mockGender:Boolean(mockGender),
+      education:education(row?.education) || education(candidate?.education ?? candidate?.profile?.education),
+      result,tone:isFailed?'red':isPassed?'green':'grey',
+      remark:isFailed ? (clean(row?.remark) || clean(interview?.remarks?.[candidateId]) || clean(candidate?.interviewRemark) || (recDemoSeededReport(job,report)?recDemoOutcomeRemark(result):'')) : ''
+    };
+  };
+  const submittedRows = report.horData?.rows;
+  if (Array.isArray(submittedRows)) {
+    return submittedRows.flatMap((row,index)=>{
+      const key = clean(row?.selectedKey);
+      const nric = digits(row?.nric);
+      if (!row || !(clean(row.name) || nric || key)) return [];
+      const candidate = (key.startsWith('case:') ? byId.get(key.slice(5)) : undefined) ?? (nric ? byNric.get(nric) : undefined);
+      return [makeRow('submitted-'+index,row,candidate,selectedInterview,candidate?.id)];
+    });
+  }
+  return interviews.filter(interview=>interview.caseId===job.id).flatMap(interview=>
+    (interview.candidateIds ?? []).map((id,index)=>makeRow(interview.id+'-'+id+'-'+index,null,byId.get(String(id)),interview,id)));
+}
+function rec05CanViewHorContacts(user,job) {
+  return (user.role==='supervisor'||(user.role==='officer'&&user.officerId===job.officerId)) &&
+    z(user.role,'candidate','R') && z(user.role,'horbat','R');
+}
+function Rec05HorCandidateTable({rows,canViewContacts}) {
+  const columns = ['No.','NRIC','Name','Mobile No.','Email','Gender','Educational Level','Result','Remark (If Failed)'];
+  const contact = (value, kind) => {
+    if (!canViewContacts || !value) return '—';
+    const token = kind === 'tel' ? value.replace(/[^+0-9]/g,'') : value;
+    const valid = kind === 'tel' ? /^\+?\d{6,16}$/.test(token) : /^[^\s?&#:]+@[^\s?&#:]+[.][^\s?&#:]+$/.test(token);
+    return valid ? I.jsx('a',{href:kind+':'+token,children:value}) : value;
+  };
+  return rows.length ? I.jsx('div',{className:'rec02-scroll',tabIndex:0,role:'region','aria-label':'Local candidate interview table',children:
+        I.jsxs('table',{className:'rec02-candidates rec05-hor-candidates',children:[
+          I.jsx('thead',{children:I.jsx('tr',{children:columns.map(label=>I.jsx('th',{scope:'col',children:label},label))})}),
+          I.jsx('tbody',{children:rows.map((row,index)=>I.jsxs('tr',{children:[
+            I.jsx('td',{children:index+1}),
+            I.jsx('td',{children:row.nric || '—'}),
+            I.jsx('td',{children:row.name || 'Candidate record unavailable'}),
+            I.jsx('td',{children:contact(row.mobile,'tel')}),
+            I.jsx('td',{children:contact(row.email,'mailto')}),
+            I.jsx('td',{title:row.mockGender?'Sample value for this demo report':undefined,children:row.gender || '—'}),
+            I.jsx('td',{children:row.education || '—'}),
+            I.jsx('td',{children:I.jsx(B,{tone:row.tone,children:row.result || 'No result'})}),
+            I.jsx('td',{children:row.remark || '—'}),
+          ]},row.key))})
+        ]})}) : I.jsx('p',{className:'muted',children:'No interview results are recorded for this case.'});
+}
+
+function rec06ReportEmployerDeclaration(job, report) {
+  const fields=report.employerDeclaration, digital=report.formType==='BAT'?report.batData:report.horData;
+  const value = (primary,secondary) => [primary,secondary].find(v=>typeof v==='string'&&v.trim())?.trim() ?? '';
+  const actual={name:value(fields?.name,digital?.declEmpName),position:value(fields?.position,digital?.declEmpPos),date:value(fields?.date,digital?.declEmpDate)};
+  if (recDemoSeededReport(job,report) && !Object.values(actual).some(Boolean)) {
+    return {name:report.formType==='BAT'?'Farid Demo':'Aina Demo',position:'HR Manager',date:report.submittedAt?.slice(0,10)??'',sample:true};
+  }
+  return {...actual,sample:false};
+}
+function Rec02HorReview({ job, report, db, reviewer, eligibility, interviews, allAnswered, allYes, question, reason, setReason, modal, setModal, onDecision }) {
   const [tab, setTab] = v.useState(0);
   const tabId = v.useId();
   const tabButtons = v.useRef([]);
+  const employerDeclaration = rec06ReportEmployerDeclaration(job, report);
   const employer = db.employers.find(entry => entry.id === job.employerId) ?? {};
   const casesCandidates = db.candidates.filter(candidate => candidate.caseId === job.id);
-  const candidates = new Map(casesCandidates.map(candidate => [candidate.id, candidate]));
-  const interviewRows = interviews.flatMap(interview => (interview.candidateIds ?? []).map(candidateId => {
-    const candidate = candidates.get(candidateId);
-    return { key: interview.id + '-' + candidateId, candidate, date: interview.date,
-      result: interview.results?.[candidateId] ?? candidate?.interviewStatus,
-      remark: interview.remarks?.[candidateId] ?? candidate?.interviewRemark };
-  }));
+  const interviewRows = rec05HorCandidateRows(job, report, casesCandidates, interviews);
   const referred = casesCandidates.filter(candidate => candidate.sentAt);
   const recordedResults = new Map(interviews.slice().sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '')).flatMap(interview => Object.entries(interview.results ?? {}).filter(([, result]) => result === 'Hired' || result === 'Rejected')));
   const resultFor = candidate => recordedResults.get(candidate.id) ?? candidate.interviewStatus;
@@ -6638,10 +6767,6 @@ function kP({c:e}){let{db:t}=L(),n=t.reassignments.filter(t=>t.caseId===e.id);re
   const summary = (name, items) => I.jsx(V, { title: name,
     children: I.jsx('dl', {className:'rec02-summary', children:items.map(([label,value,tone]) =>
       I.jsxs('div', {children:[I.jsx('dt',{children:label}), I.jsx('dd',{className:tone,children:value ?? '—'})]},label))}) });
-  const regNo = candidate => {
-    const raw = candidate?.ic ?? candidate?.nric;
-    return raw ? '••••••-••-' + String(raw).replace(/\D/g, '').slice(-4) : '—';
-  };
   const declaration = (name, copy, details) => I.jsxs('article', {className:'rec02-declaration', children:[
     I.jsx('h4',{children:name}), I.jsx('p',{className:'muted',children:copy}), fields(details,'rec02-declaration-details')
   ]});
@@ -6659,30 +6784,19 @@ function kP({c:e}){let{db:t}=L(),n=t.reassignments.filter(t=>t.caseId===e.id);re
   const formPanel = I.jsxs(I.Fragment,{children:[
     section('1. Employer and Vacancy Details', fields([
       ['Company name',employer.name],['Registration no.',employer.regNo],
-      ['Industry (MSIC)',job.msic ?? employer.msic],['Company size',employer.size ?? employer.companySize],
+      ['Industry (MSIC)',job.msic ?? employer.msic],['Company size',employer.size ?? employer.companySize ?? (recDemoSeededReport(job,report)?'Medium enterprise (sample)':null)],
       ['Job title',job.title],['Job order no.',job.jobOrderNo ?? job.id],
       ['Location of employment',job.jobState],['Salary (monthly)',job.salary == null ? null : or(job.salary)],
       ['Posts requested',job.postsRequested],['Posts filled locally',job.postsFilledLocally],
-      ['Expatriate posts',report.unfilledPosts],['Contract duration',job.contractDuration]
+      ['Expatriate posts',report.unfilledPosts],['Contract duration',job.contractDuration ?? (recDemoSeededReport(job,report)?'24 months (sample)':null)]
     ],'rec02-form-details')),
     section('2. Local Candidates Interviewed', I.jsxs(I.Fragment,{children:[
-      interviewRows.length ? I.jsx('div',{className:'rec02-scroll',tabIndex:0,role:'region','aria-label':'Local candidate interview table',children:
-        I.jsxs('table',{className:'rec02-candidates',children:[
-          I.jsx('thead',{children:I.jsx('tr',{children:['No.','Candidate name','NRIC','Interview date','Result','Remarks'].map(label=>I.jsx('th',{scope:'col',children:label},label))})}),
-          I.jsx('tbody',{children:interviewRows.map((row,index)=>I.jsxs('tr',{children:[
-            I.jsx('td',{children:index+1}),
-            I.jsx('td',{children:row.candidate?.name ?? 'Candidate record unavailable'}),
-            I.jsx('td',{children:regNo(row.candidate)}),
-            I.jsx('td',{children:F(row.date,true)}),
-            I.jsx('td',{children:I.jsx(B,{tone:row.result==='Hired'?'green':row.result==='Rejected'?'red':'grey',children:row.result ?? 'No result'})}),
-            I.jsx('td',{children:row.remark || '—'}),
-          ]},row.key))})
-        ]})}) : I.jsx('p',{className:'muted',children:'No interview results are recorded for this case.'}),
+      I.jsx(Rec05HorCandidateTable,{rows:interviewRows,canViewContacts:rec05CanViewHorContacts(reviewer,job)}),
       proofNotice
     ]})),
     section('3. Employer and PERKESO Declarations', I.jsxs('div',{className:'rec02-declarations',children:[
-      declaration('Employer declaration','Declaration details are shown as submitted.',[
-        ['Name',report.employerDeclaration?.name],['Position',report.employerDeclaration?.position],['Date',report.employerDeclaration?.date ? F(report.employerDeclaration.date) : null]
+      declaration('Employer declaration',employerDeclaration.sample?'Sample details for this demo report.':'Declaration details are shown as submitted.',[
+        ['Name',employerDeclaration.name||null],['Position',employerDeclaration.position||null],['Date',employerDeclaration.date?F(employerDeclaration.date):null]
       ]),
       declaration('PERKESO officer declaration','Officer name and date are recorded on endorsement.',[
         ['Reviewer',reviewer.name],['Position',reviewer.roleLabel],['Endorsed at',report.endorsedAt ? F(report.endorsedAt,true) : 'Not yet endorsed']
