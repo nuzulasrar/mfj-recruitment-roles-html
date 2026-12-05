@@ -164,7 +164,56 @@
       .candidate-cv-preview__frame { block-size: clamp(20rem, 61dvh, 40rem); }
     }
   </style>
-  </head>
+  <style>
+
+  /* REC-02: Review HOR only. Keep shared case and BAT screens unchanged. */
+  .rec02-layout{display:grid;grid-template-columns:minmax(0,1.44fr) minmax(0,1fr);gap:18px;align-items:stretch}
+  .rec02-main,.rec02-side{min-width:0;display:flex;flex-direction:column;gap:14px}
+  .rec02-review .card{margin:0;border-radius:12px}
+  .rec02-submitted,.rec02-form-details,.rec02-declaration-details,.rec02-summary{margin:0;display:grid;gap:12px 18px}
+  .rec02-submitted{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .rec02-submitted>div:last-child{grid-column:span 2}
+  .rec02-review dt{font-weight:650;font-size:.82rem;color:#273957}
+  .rec02-review dd{margin:3px 0 0;overflow-wrap:anywhere}
+  .rec02-tabs{display:flex;gap:12px;overflow-x:auto;border-bottom:1px solid #dce5f2}
+  .rec02-tabs button{border:0;border-bottom:3px solid transparent;background:transparent;color:#273957;white-space:nowrap;padding:10px 12px;font:inherit;font-weight:700;cursor:pointer}
+  .rec02-tabs button[aria-selected=true]{color:#0759c9;border-bottom-color:#0759c9}
+  .rec02-tab-panel{background:#fff;border:1px solid #dfe6f0;border-radius:12px;padding:14px;min-width:0}
+  .rec02-tab-panel[hidden]{display:none}
+  .rec02-form-section + .rec02-form-section{margin-top:14px}
+  .rec02-form-section h3{margin:0 0 8px;padding:7px 10px;background:#e8f1ff;border-radius:5px;font-size:.9rem;color:#273957}
+  .rec02-form-details{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+  .rec02-form-details>div{display:grid;grid-template-columns:minmax(105px,.8fr) minmax(0,1.2fr);gap:8px;padding:4px 6px;border-bottom:1px solid #eef2f7}
+  .rec02-form-details dd,.rec02-form-details dt{margin:0;font-size:.81rem}
+  .rec02-scroll{overflow-x:auto}
+  .rec02-candidates{border-collapse:collapse;width:100%;min-width:535px;font-size:.81rem;text-align:left}
+  .rec02-candidates thead{background:#f0f5fc}
+  .rec02-candidates th,.rec02-candidates td{padding:7px 8px;border-bottom:1px solid #e8eef7}
+  .rec02-review .note{margin:9px 0 0}
+  .rec02-declarations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .rec02-declaration,.rec02-summary{background:#f3f7fd;border:1px solid #e2eaf6;border-radius:8px;padding:12px}
+  .rec02-declaration h4,.rec02-declaration p{margin:0 0 8px}
+  .rec02-declaration p,.rec02-declaration-details{font-size:.82rem}
+  .rec02-declaration-details{gap:4px}
+  .rec02-declaration-details>div{display:grid;grid-template-columns:88px minmax(0,1fr);align-items:baseline}
+  .rec02-summary{grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;text-align:center;gap:0}
+  .rec02-summary>div+div{border-left:1px solid #dbe5f2}
+  .rec02-summary>div{padding:4px 7px}
+  .rec02-summary dd{font-weight:750;font-size:1.65rem;color:#0759c9}
+  .rec02-summary dd.green{color:#187848}
+  .rec02-checklist{display:grid;gap:12px}
+  .rec02-checklist .radio-row{display:grid;grid-template-columns:auto auto;justify-content:start;gap:3px 16px;margin:0}
+  .rec02-checklist .radio-row legend{margin-bottom:4px}
+  .rec02-checklist input[type=radio]{accent-color:#0759c9}
+  .rec02-actions{margin-top:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:9px}
+  .rec02-tab-content{padding:6px 8px}
+  .rec02-tab-content h2{margin:0 0 10px;font-size:1rem}
+  .rec02-proof-list{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+  .rec02-proof-list li{padding:10px 12px;background:#f3f7fd;border:1px solid #e2eaf6;border-radius:7px;display:grid;gap:4px}
+  @media(max-width:1050px){.rec02-layout{grid-template-columns:minmax(0,1fr)}}
+  @media(max-width:580px){.rec02-submitted,.rec02-form-details,.rec02-declarations{grid-template-columns:minmax(0,1fr)}.rec02-submitted>div:last-child{grid-column:auto}.rec02-tabs{gap:2px}.rec02-tabs button{padding-inline:8px}.rec02-actions{justify-content:flex-start}}
+</style>
+</head>
   <body>
     <div id="root"></div>
     <noscript>This demo needs JavaScript.</noscript>
@@ -6170,7 +6219,160 @@ function OP({ c: job }) {
     ],
   });
 }
-function kP({c:e}){let{db:t}=L(),n=t.reassignments.filter(t=>t.caseId===e.id);return(0,I.jsx)(V,{id:`history`,title:`Reassignment record`,res:`reassignmentRecord`,children:(0,I.jsx)(za,{caption:`Reassignments of this case`,rows:n,rowKey:e=>e.id,empty:`This case has not been reassigned.`,columns:[{key:`from`,header:`From officer`,value:e=>e.fromOfficer},{key:`to`,header:`To`,value:e=>e.to},{key:`reason`,header:`Reason`,value:e=>e.reason},{key:`by`,header:`Reassigned by`,value:e=>e.by},{key:`at`,header:`Date`,value:e=>e.at,render:e=>F(e.at,!0)}]})})}function AP({c:e}){let t=R(),{db:n}=L(),[r,i]=(0,v.useState)(!1),a=jr(n,e.id),o=t.role,s=a.letter,c=!!s&&z(o,`letter`,`R`),l=!a.exemption.exempt&&!s;return(0,I.jsxs)(V,{id:`papd`,title:o===`employer`?`PAPD result`:`PAPD`,res:`papdIntake`,actions:c&&(0,I.jsx)(`button`,{type:`button`,className:`btn btn--primary btn--sm`,onClick:()=>i(!0),children:`View and download letter`}),children:[a.exemption.exempt&&(0,I.jsxs)(`p`,{className:`note note--warn`,children:[`PAPD is not needed for this vacancy (`,a.exemption.rule.split(`:`)[0].toLowerCase(),`).`,` `,o===`employer`?`Please continue your application in XpatGateway. No PAPD letter is issued.`:`The employer was notified and directed to XpatGateway.`]}),l&&(0,I.jsx)(`p`,{className:`note`,children:o===`employer`?`Your HOR / BAT is being reviewed by PAPD. You will be notified when the decision letter is ready.`:`The case is being reviewed by PAPD.`}),(0,I.jsx)(H,{items:[[`PAPD reference`,a.id],[`Date received by PAPD`,F(a.receivedAt,!0)],[`Exemption result`,a.exemption.exempt?`Exempt`:`Not exempt`],...o===`employer`?[]:[[`Rule applied`,a.exemption.rule]],...z(o,`papdResult`,`R`)||c?[[`Decision`,s?(0,I.jsx)(B,{tone:s.type===`Rejection`?`red`:`green`,children:s.type===`Rejection`?`Not supported`:`Supported`},`d`):`—`],[`Number approved`,s?`${s.numberApproved} of ${a.postsAsked}`:`—`],[`Letter`,s?`${s.ref} · ${F(s.date)}`:`—`]]:[]]}),s?.type===`Rejection`&&o===`employer`&&(0,I.jsx)(`p`,{className:`muted small`,children:`You may advertise the vacancy again; PERKESO will keep sending you local candidates.`}),s?.type===`Rejection`&&o===`officer`&&(0,I.jsx)(`p`,{className:`muted small`,children:`The vacancy can be advertised again, or the case closed.`}),c&&(0,I.jsx)(ro,{pc:a,open:r,onClose:()=>i(!1)})]})}function jP(){let{id:e}=bt(),t=R(),{db:n,mutate:r}=L(),i=ht(),a=nr(n,t).find(t=>t.id===e),o=a&&n.forms.find(e=>e.caseId===a.id),[s,c]=(0,v.useState)({proof:``,criteria:``,complete:``}),[l,u]=(0,v.useState)(``),[d,f]=(0,v.useState)(null),p=!!a&&(a.officerId===t.officerId||t.role===`supervisor`);if(!a||!o||!z(t.role,`horbatDecision`,`U`)||!p||o.decision!==`Pending`)return(0,I.jsxs)(`div`,{className:`card no-access`,children:[(0,I.jsx)(`h1`,{children:`Nothing to Endorse`}),(0,I.jsx)(`p`,{className:`muted`,children:`Only the handling officer or a supervisor can endorse a form that is waiting for endorsement.`}),(0,I.jsx)(Pn,{to:`/app/cases/${e}`,className:`btn btn--ghost`,children:`Back to case`})]});let m=ir(n,a),h=n.interviews.filter(e=>e.caseId===a.id),g=s.proof&&s.criteria&&s.complete,_=s.proof===`yes`&&s.criteria===`yes`&&s.complete===`yes`,y=!m.proofOk,b=e=>{e.preventDefault(),f(_?`endorse`:`return`)},x=e=>{let n=new Date().toISOString();r(e===`Endorsed`?`Endorsed ${o.id}`:`Returned ${o.id} to employer`,a.id,a.jobState,r=>{let i=r.forms.find(e=>e.id===o.id);i.checklist={proof:s.proof===`yes`,criteria:s.criteria===`yes`,complete:s.complete===`yes`},i.decision=e;let c=r.cases.find(e=>e.id===a.id);e===`Endorsed`?(i.endorsedBy=t.name,i.endorsedAt=n,c.status=`Sent to PAPD`,c.history.push({at:n,by:t.name,action:`Endorsed ${o.formType} ${o.id} and sent the case to PAPD`}),yr(r,a.id,o.id,n)):(i.returnReason=l,c.status=`In progress`,c.history.push({at:n,by:t.name,action:`Returned ${o.formType} ${o.id} to the employer: ${l}`}))}),i(`/app/cases/${a.id}#horbat`)},S=(e,t)=>(0,I.jsxs)(`fieldset`,{className:`radio-row`,children:[(0,I.jsx)(`legend`,{className:`field__label`,children:t}),[`yes`,`no`].map(t=>(0,I.jsxs)(`label`,{children:[(0,I.jsx)(`input`,{type:`radio`,name:e,required:!0,checked:s[e]===t,onChange:()=>c({...s,[e]:t})}),` `,t===`yes`?`Yes`:`No`]},t))]});return(0,I.jsxs)(I.Fragment,{children:[(0,I.jsxs)(`nav`,{className:`crumbs`,"aria-label":`Breadcrumb`,children:[(0,I.jsx)(Pn,{to:`/app/cases`,children:`Work basket`}),` / `,(0,I.jsx)(Pn,{to:`/app/cases/${a.id}`,children:a.id}),` / `,(0,I.jsxs)(`span`,{"aria-current":`page`,children:[`Endorse `,o.id]})]}),(0,I.jsxs)(`div`,{className:`page-head`,children:[(0,I.jsxs)(`div`,{children:[(0,I.jsxs)(`h1`,{children:[`Review `,o.formType,` `,o.id]}),(0,I.jsxs)(`p`,{className:`muted`,children:[a.title,` · `,tr(n,a.employerId),` · you are the handling officer`]})]}),(0,I.jsx)(B,{tone:$i(`Waiting for endorsement`),children:`Waiting for endorsement`})]}),(0,I.jsxs)(`div`,{className:`two-col`,children:[(0,I.jsxs)(`div`,{children:[(0,I.jsx)(V,{title:`Submitted form`,res:`horbat`,children:(0,I.jsx)(H,{items:[[`Reference`,o.id],[`Form type`,o.formType===`HOR`?`HOR (Expatriate)`:`BAT (Foreign worker)`],[`Submitted`,F(o.submittedAt,!0)],[`Unfilled posts asked`,o.unfilledPosts],[`Posts requested / filled locally`,`${a.postsRequested} / ${a.postsFilledLocally}`],[`Employer justification`,o.justification]]})}),(0,I.jsxs)(V,{title:`Interview evidence`,res:`interviewProof`,children:[(0,I.jsx)(`ul`,{className:`evidence`,children:h.map(e=>(0,I.jsxs)(`li`,{children:[(0,I.jsx)(`strong`,{children:F(e.date,!0)}),` · `,e.mode,` · `,e.candidateIds.length,` candidate(s) ·`,` `,e.proofFile?(0,I.jsx)(B,{tone:`green`,children:e.proofFile}):(0,I.jsx)(B,{tone:`amber`,children:`No proof`}),(0,I.jsx)(`ul`,{children:e.candidateIds.map(t=>{let r=n.candidates.find(e=>e.id===t);return(0,I.jsxs)(`li`,{children:[r?.name,` — `,e.results[t]??`No result`]},t)})})]},e.id))}),(0,I.jsxs)(`p`,{className:m.proofOk?`note note--ok`:`note note--warn`,children:[`Interview proof for `,m.proofCount,` of the minimum `,n.settings.minLocalInterviewed,` local candidates.`]})]})]}),(0,I.jsx)(V,{title:`Endorsement checklist`,res:`horbatChecklist`,children:(0,I.jsxs)(`form`,{className:`form`,onSubmit:b,children:[S(`proof`,`Interview done with proof?`),S(`criteria`,`Candidates met the criteria?`),S(`complete`,`Form complete?`),g&&!_&&(0,I.jsx)(W,{label:`Return reason`,hint:`Mandatory when returning, up to 500 characters. The employer is notified.`,error:`Enter why the form is returned.`,children:(0,I.jsx)(`textarea`,{required:!0,maxLength:500,rows:4,value:l,onChange:e=>u(e.target.value)})}),_&&y&&(0,I.jsxs)(`p`,{className:`note note--warn`,role:`status`,children:[`Endorse stays disabled until the case has interview proof for at least `,n.settings.minLocalInterviewed,` local candidates.`]}),(0,I.jsxs)(`div`,{className:`form__actions`,children:[(0,I.jsx)(Pn,{to:`/app/cases/${a.id}`,className:`btn btn--ghost`,children:`Cancel`}),_?(0,I.jsx)(`button`,{type:`submit`,className:`btn btn--primary`,disabled:y,children:`Endorse and send to PAPD`}):(0,I.jsx)(`button`,{type:`submit`,className:`btn btn--danger`,disabled:!g,children:`Return to employer`})]})]})})]}),(0,I.jsx)(qi,{open:d===`endorse`,title:`Endorse ${o.id}?`,message:(0,I.jsx)(`p`,{children:`Your name and the date and time are recorded in place of the counter stamp. The case status becomes Sent to PAPD.`}),confirmLabel:`Endorse`,onConfirm:()=>x(`Endorsed`),onClose:()=>f(null)}),(0,I.jsx)(qi,{open:d===`return`,danger:!0,title:`Return ${o.id} to the employer?`,message:(0,I.jsx)(`p`,{children:`The employer is notified with your reason and can resubmit after fixing the form.`}),confirmLabel:`Return form`,onConfirm:()=>x(`Returned`),onClose:()=>f(null)})]})}var MP=[[`new`,`New job candidate`,`New candidate`],[`existing`,`Jobseeker record`,`Existing record`],[`ob`,`OB – LOE`,`OB – LOE`]],NP=e=>MP.find(t=>t[0]===e)[2],PP=[`SPM`,`STPM`,`Diploma`,`Bachelor's degree`,`Master's degree`],FP=[`MYFutureJobs`,`IPE`,`Career carnival`,`ASSIST / OB`],IP=[`Selangor`,`Kuala Lumpur`,`Johor`,`Pulau Pinang`,`Perak`,`Sabah`,`Sarawak`],LP=[`Profiling in the work basket`,`Profile sent to the employer`,`Profiling and profile sending`],RP=[`In process`,`Successful`,`Unsuccessful`],zP=ar(qn.toISOString()).slice(0,10),BP=e=>e===`Successful`?`green`:e===`Unsuccessful`?`red`:`amber`,VP=e=>e.type===`ob`&&!!e.obAction;function HP(){let e=R(),{db:t}=L(),[i,a]=(0,v.useState)(``),[o,s]=(0,v.useState)(null),[c,l]=(0,v.useState)(null),[u,d]=(0,v.useState)(null),f=t.jobseekerRecords.filter(candidate=>candidate.type===`new`),p=z(e.role,`talent`,`U`),m=i.trim().toLowerCase(),h=f.filter(candidate=>!m||[candidate.id,candidate.name,candidate.source,candidate.state].join(` `).toLowerCase().includes(m));
+function kP({c:e}){let{db:t}=L(),n=t.reassignments.filter(t=>t.caseId===e.id);return(0,I.jsx)(V,{id:`history`,title:`Reassignment record`,res:`reassignmentRecord`,children:(0,I.jsx)(za,{caption:`Reassignments of this case`,rows:n,rowKey:e=>e.id,empty:`This case has not been reassigned.`,columns:[{key:`from`,header:`From officer`,value:e=>e.fromOfficer},{key:`to`,header:`To`,value:e=>e.to},{key:`reason`,header:`Reason`,value:e=>e.reason},{key:`by`,header:`Reassigned by`,value:e=>e.by},{key:`at`,header:`Date`,value:e=>e.at,render:e=>F(e.at,!0)}]})})}function AP({c:e}){let t=R(),{db:n}=L(),[r,i]=(0,v.useState)(!1),a=jr(n,e.id),o=t.role,s=a.letter,c=!!s&&z(o,`letter`,`R`),l=!a.exemption.exempt&&!s;return(0,I.jsxs)(V,{id:`papd`,title:o===`employer`?`PAPD result`:`PAPD`,res:`papdIntake`,actions:c&&(0,I.jsx)(`button`,{type:`button`,className:`btn btn--primary btn--sm`,onClick:()=>i(!0),children:`View and download letter`}),children:[a.exemption.exempt&&(0,I.jsxs)(`p`,{className:`note note--warn`,children:[`PAPD is not needed for this vacancy (`,a.exemption.rule.split(`:`)[0].toLowerCase(),`).`,` `,o===`employer`?`Please continue your application in XpatGateway. No PAPD letter is issued.`:`The employer was notified and directed to XpatGateway.`]}),l&&(0,I.jsx)(`p`,{className:`note`,children:o===`employer`?`Your HOR / BAT is being reviewed by PAPD. You will be notified when the decision letter is ready.`:`The case is being reviewed by PAPD.`}),(0,I.jsx)(H,{items:[[`PAPD reference`,a.id],[`Date received by PAPD`,F(a.receivedAt,!0)],[`Exemption result`,a.exemption.exempt?`Exempt`:`Not exempt`],...o===`employer`?[]:[[`Rule applied`,a.exemption.rule]],...z(o,`papdResult`,`R`)||c?[[`Decision`,s?(0,I.jsx)(B,{tone:s.type===`Rejection`?`red`:`green`,children:s.type===`Rejection`?`Not supported`:`Supported`},`d`):`—`],[`Number approved`,s?`${s.numberApproved} of ${a.postsAsked}`:`—`],[`Letter`,s?`${s.ref} · ${F(s.date)}`:`—`]]:[]]}),s?.type===`Rejection`&&o===`employer`&&(0,I.jsx)(`p`,{className:`muted small`,children:`You may advertise the vacancy again; PERKESO will keep sending you local candidates.`}),s?.type===`Rejection`&&o===`officer`&&(0,I.jsx)(`p`,{className:`muted small`,children:`The vacancy can be advertised again, or the case closed.`}),c&&(0,I.jsx)(ro,{pc:a,open:r,onClose:()=>i(!1)})]})}function Rec02HorReview({ job, report, db, reviewer, eligibility, interviews, allAnswered, allYes, question, reason, setReason, modal, setModal, onDecision }) {
+  const [tab, setTab] = v.useState(0);
+  const tabId = v.useId();
+  const tabButtons = v.useRef([]);
+  const employer = db.employers.find(entry => entry.id === job.employerId) ?? {};
+  const casesCandidates = db.candidates.filter(candidate => candidate.caseId === job.id);
+  const candidates = new Map(casesCandidates.map(candidate => [candidate.id, candidate]));
+  const interviewRows = interviews.flatMap(interview => (interview.candidateIds ?? []).map(candidateId => {
+    const candidate = candidates.get(candidateId);
+    return { key: interview.id + '-' + candidateId, candidate, date: interview.date,
+      result: interview.results?.[candidateId] ?? candidate?.interviewStatus,
+      remark: interview.remarks?.[candidateId] ?? candidate?.interviewRemark };
+  }));
+  const referred = casesCandidates.filter(candidate => candidate.sentAt);
+  const recordedResults = new Map(interviews.slice().sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '')).flatMap(interview => Object.entries(interview.results ?? {}).filter(([, result]) => result === 'Hired' || result === 'Rejected')));
+  const resultFor = candidate => recordedResults.get(candidate.id) ?? candidate.interviewStatus;
+  const hired = referred.filter(candidate => dN(candidate) === 'Successful' || resultFor(candidate) === 'Hired').length;
+  const notHired = referred.filter(candidate => dN(candidate) !== 'Successful' && (dN(candidate) === 'Unsuccessful' || resultFor(candidate) === 'Rejected')).length;
+  const proofs = interviews.filter(interview => interview.proofFile);
+  const history = [...(job.history ?? [])];
+  if (report.submittedAt && !history.some(event => event.action?.includes(report.id))) {
+    history.push({ at: report.submittedAt, by: 'Employer', action: 'Submitted ' + report.id });
+  }
+  history.sort((a, b) => String(b.at ?? '').localeCompare(String(a.at ?? '')));
+  const pageRoute = '/app/cases/' + job.id;
+  const canEndorse = allYes && eligibility.proofOk;
+  const canReturn = Boolean(allAnswered && !allYes);
+  const title = job.officerId === reviewer.officerId ? 'You are the handling officer' : 'Supervisor review';
+  const fields = (items, cls) => I.jsx('dl', { className: cls, children: items.map(([label, value]) =>
+    I.jsxs('div', { children: [I.jsx('dt', { children: label }), I.jsx('dd', { children: value ?? '—' })] }, label)) });
+  const summary = (name, items) => I.jsx(V, { title: name,
+    children: I.jsx('dl', {className:'rec02-summary', children:items.map(([label,value,tone]) =>
+      I.jsxs('div', {children:[I.jsx('dt',{children:label}), I.jsx('dd',{className:tone,children:value ?? '—'})]},label))}) });
+  const regNo = candidate => {
+    const raw = candidate?.ic ?? candidate?.nric;
+    return raw ? '••••••-••-' + String(raw).replace(/\D/g, '').slice(-4) : '—';
+  };
+  const declaration = (name, copy, details) => I.jsxs('article', {className:'rec02-declaration', children:[
+    I.jsx('h4',{children:name}), I.jsx('p',{className:'muted',children:copy}), fields(details,'rec02-declaration-details')
+  ]});
+  const section = (name, children) => I.jsxs('section', {className:'rec02-form-section',children:[I.jsx('h3',{children:name}),children]});
+  const tabs = ['HOR Form (Digital)', 'Attachments (' + proofs.length + ')', 'Action History'];
+  const onTabKey = (event, index) => {
+    const next = event.key === 'ArrowRight' ? (index + 1) % tabs.length : event.key === 'ArrowLeft' ? (index + tabs.length - 1) % tabs.length : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : null;
+    if (next === null) return;
+    event.preventDefault();
+    setTab(next);
+    tabButtons.current[next]?.focus();
+  };
+  const proofNotice = I.jsxs('p', { className: eligibility.proofOk ? 'note note--ok' : 'note note--warn',
+    children:['Interview proof for ',eligibility.proofCount,' of the minimum ',db.settings.minLocalInterviewed,' local candidates.'] });
+  const formPanel = I.jsxs(I.Fragment,{children:[
+    section('1. Employer and Vacancy Details', fields([
+      ['Company name',employer.name],['Registration no.',employer.regNo],
+      ['Industry (MSIC)',job.msic ?? employer.msic],['Company size',employer.size ?? employer.companySize],
+      ['Job title',job.title],['Job order no.',job.jobOrderNo ?? job.id],
+      ['Location of employment',job.jobState],['Salary (monthly)',job.salary == null ? null : or(job.salary)],
+      ['Posts requested',job.postsRequested],['Posts filled locally',job.postsFilledLocally],
+      ['Expatriate posts',report.unfilledPosts],['Contract duration',job.contractDuration]
+    ],'rec02-form-details')),
+    section('2. Local Candidates Interviewed', I.jsxs(I.Fragment,{children:[
+      interviewRows.length ? I.jsx('div',{className:'rec02-scroll',tabIndex:0,role:'region','aria-label':'Local candidate interview table',children:
+        I.jsxs('table',{className:'rec02-candidates',children:[
+          I.jsx('thead',{children:I.jsx('tr',{children:['No.','Candidate name','NRIC','Interview date','Result','Remarks'].map(label=>I.jsx('th',{scope:'col',children:label},label))})}),
+          I.jsx('tbody',{children:interviewRows.map((row,index)=>I.jsxs('tr',{children:[
+            I.jsx('td',{children:index+1}),
+            I.jsx('td',{children:row.candidate?.name ?? 'Candidate record unavailable'}),
+            I.jsx('td',{children:regNo(row.candidate)}),
+            I.jsx('td',{children:F(row.date,true)}),
+            I.jsx('td',{children:I.jsx(B,{tone:row.result==='Hired'?'green':row.result==='Rejected'?'red':'grey',children:row.result ?? 'No result'})}),
+            I.jsx('td',{children:row.remark || '—'}),
+          ]},row.key))})
+        ]})}) : I.jsx('p',{className:'muted',children:'No interview results are recorded for this case.'}),
+      proofNotice
+    ]})),
+    section('3. Employer and PERKESO Declarations', I.jsxs('div',{className:'rec02-declarations',children:[
+      declaration('Employer declaration','Declaration details are shown as submitted.',[
+        ['Name',report.employerDeclaration?.name],['Position',report.employerDeclaration?.position],['Date',report.employerDeclaration?.date ? F(report.employerDeclaration.date) : null]
+      ]),
+      declaration('PERKESO officer declaration','Officer name and date are recorded on endorsement.',[
+        ['Reviewer',reviewer.name],['Position',reviewer.roleLabel],['Endorsed at',report.endorsedAt ? F(report.endorsedAt,true) : 'Not yet endorsed']
+      ])
+    ]}))
+  ]});
+  const attachmentsPanel = I.jsxs('div',{className:'rec02-tab-content',children:[
+    I.jsx('h2',{children:'Interview proof'}),
+    proofs.length?I.jsx('ul',{className:'rec02-proof-list',children:proofs.map(interview=>I.jsxs('li',{children:[
+      I.jsx('strong',{children:interview.proofFile}),
+      I.jsx('span',{className:'muted small',children:F(interview.date,true)+' · '+interview.mode+' · '+interview.candidateIds.length+' candidate(s)'})
+    ]},interview.id))}):I.jsx('p',{className:'muted',children:'No interview proof has been attached.'}),
+    proofs.length>0 && I.jsx('p',{className:'muted small',children:'This prototype stores attachment filenames only.'}),proofNotice
+  ]});
+  const historyPanel = I.jsxs('div',{className:'rec02-tab-content',children:[
+    I.jsx('h2',{children:'Action history'}),
+    history.length ? I.jsx('ol',{className:'rec02-proof-list',children:history.map((entry,index)=>I.jsxs('li',{children:[
+      I.jsx('strong',{children:entry.action}),
+      I.jsx('span',{className:'muted small',children:F(entry.at,true)+' · '+(entry.by ?? 'System')})
+    ]},index))}):I.jsx('p',{className:'muted',children:'No actions have been recorded.'})
+  ]});
+  return I.jsxs('div',{className:'rec02-review',children:[
+    I.jsxs('nav',{className:'crumbs','aria-label':'Breadcrumb',children:[
+      I.jsx(Pn,{to:'/app/cases',children:'Work basket'}),' / ',I.jsx(Pn,{to:pageRoute,children:job.id}),' / ',
+      I.jsx('span',{'aria-current':'page',children:report.id})
+    ]}),
+    I.jsxs('header',{className:'page-head',children:[
+      I.jsxs('div',{children:[I.jsx('h1',{children:'Review '+report.id}),I.jsx('p',{className:'muted',children:[job.title,employer.name??tr(db,job.employerId),title].join(' · ')})]}),
+      I.jsx(B,{tone:$i(job.status),children:job.status})
+    ]}),
+    I.jsxs('div',{className:'rec02-layout',children:[
+      I.jsxs('div',{className:'rec02-main',children:[
+        I.jsx(V,{title:'Submitted form',res:'horbat',children:fields([
+          ['Reference',report.id],['Form type','HOR ('+job.hiringType+')'],['Submitted',F(report.submittedAt,true)],
+          ['Posts requested / filled locally',String(job.postsRequested)+' / '+String(job.postsFilledLocally)],
+          ['Employer justification',report.justification]
+        ],'rec02-submitted')}),
+        I.jsx('div',{className:'rec02-tabs',role:'tablist','aria-label':'HOR review sections',children:tabs.map((label,index)=>
+          I.jsx('button',{type:'button',role:'tab',id:tabId+'-tab-'+index,'aria-controls':tabId+'-panel-'+index,
+            'aria-selected':tab===index,tabIndex:tab===index?0:-1, ref:node=>{tabButtons.current[index]=node;},
+            onClick:()=>setTab(index),onKeyDown:event=>onTabKey(event,index),children:label},label))}),
+        [formPanel,attachmentsPanel,historyPanel].map((panel,index)=>I.jsx('div',{role:'tabpanel',tabIndex:0,
+          id:tabId+'-panel-'+index,'aria-labelledby':tabId+'-tab-'+index,hidden:tab!==index,className:'rec02-tab-panel',children:panel},index))
+      ]}),
+      I.jsxs('form',{className:'rec02-side',onSubmit:event=>{
+        event.preventDefault();
+        if (canEndorse) setModal('endorse');
+      },children:[
+        I.jsx(V,{title:'Endorsement checklist',res:'horbatChecklist',children:I.jsxs('div',{className:'rec02-checklist',children:[
+          question('proof','Interview done with proof?'),question('criteria','Candidates met the criteria?'),question('complete','Form complete?'),
+          allYes&&!eligibility.proofOk&&I.jsx('p',{className:'note note--warn',role:'status',children:'Interview proof is still below the required minimum of '+db.settings.minLocalInterviewed+' local candidates.'})
+        ]})}),
+        summary('Recruitment Officer Summary',[['Total referred',referred.length,'blue'],['Total hired',hired,'green'],['Not hired',notHired,'blue']]),
+        summary('Employer Summary',[['Total hired (by employer)',job.postsFilledLocally,'green'],['Vacant (for PAPD)',report.unfilledPosts,'blue']]),
+        I.jsxs('div',{className:'rec02-actions',children:[
+          I.jsx(Pn,{to:pageRoute+'#horbat',className:'btn btn--ghost',children:'Cancel'}),
+          I.jsx('button',{type:'button',className:'btn btn--ghost',disabled:!canReturn,onClick:()=>setModal('return'),children:'Return to employer'}),
+          I.jsx('button',{type:'submit',className:'btn btn--primary',disabled:!canEndorse,children:'Add Endorsement'})
+        ]})
+      ]})
+    ]}),
+    I.jsx(qi,{open:modal==='endorse',title:'Endorse '+report.id+'?',message:I.jsx('p',{children:'Your name and the date and time are recorded in place of the counter stamp. The case status becomes Sent to PAPD.'}),
+      confirmLabel:'Endorse',onConfirm:()=>{if(canEndorse)onDecision('Endorsed');},onClose:()=>setModal(null)}),
+    I.jsx(Ki,{open:modal==='return',title:'Return '+report.id+' to the employer?',onClose:()=>setModal(null),
+      footer:I.jsxs(I.Fragment,{children:[
+        I.jsx('button',{type:'button',className:'btn btn--ghost',onClick:()=>setModal(null),children:'Cancel'}),
+        I.jsx('button',{type:'submit',form:tabId+'-return',className:'btn btn--danger',disabled:!reason.trim(),children:'Return form'})
+      ]}),
+      children:I.jsxs('form',{id:tabId+'-return',className:'form',onSubmit:event=>{event.preventDefault();if(canReturn&&reason.trim()){onDecision('Returned');setModal(null);}},children:[
+        I.jsx('p',{children:'The employer is notified with your reason and can resubmit after fixing the form.'}),
+        I.jsx(W,{label:'Return reason',hint:'Required, up to 500 characters.',children:I.jsx('textarea',{required:true,maxLength:500,rows:4,value:reason,'data-autofocus':true,onChange:event=>setReason(event.target.value)})})
+      ]})
+    })
+  ]});
+}
+function jP(){let{id:e}=bt(),t=R(),{db:n,mutate:r}=L(),i=ht(),a=nr(n,t).find(t=>t.id===e),o=a&&n.forms.find(e=>e.caseId===a.id),[s,c]=(0,v.useState)({proof:``,criteria:``,complete:``}),[l,u]=(0,v.useState)(``),[d,f]=(0,v.useState)(null),p=!!a&&(a.officerId===t.officerId||t.role===`supervisor`);if(!a||!o||!z(t.role,`horbatDecision`,`U`)||!p||o.decision!==`Pending`)return(0,I.jsxs)(`div`,{className:`card no-access`,children:[(0,I.jsx)(`h1`,{children:`Nothing to Endorse`}),(0,I.jsx)(`p`,{className:`muted`,children:`Only the handling officer or a supervisor can endorse a form that is waiting for endorsement.`}),(0,I.jsx)(Pn,{to:`/app/cases/${e}`,className:`btn btn--ghost`,children:`Back to case`})]});let m=ir(n,a),h=n.interviews.filter(e=>e.caseId===a.id),g=s.proof&&s.criteria&&s.complete,_=s.proof===`yes`&&s.criteria===`yes`&&s.complete===`yes`,y=!m.proofOk,b=e=>{e.preventDefault(),f(_?`endorse`:`return`)},x=e=>{let n=new Date().toISOString();r(e===`Endorsed`?`Endorsed ${o.id}`:`Returned ${o.id} to employer`,a.id,a.jobState,r=>{let i=r.forms.find(e=>e.id===o.id);i.checklist={proof:s.proof===`yes`,criteria:s.criteria===`yes`,complete:s.complete===`yes`},i.decision=e;let c=r.cases.find(e=>e.id===a.id);e===`Endorsed`?(i.endorsedBy=t.name,i.endorsedAt=n,c.status=`Sent to PAPD`,c.history.push({at:n,by:t.name,action:`Endorsed ${o.formType} ${o.id} and sent the case to PAPD`}),yr(r,a.id,o.id,n)):(i.returnReason=l,c.status=`In progress`,c.history.push({at:n,by:t.name,action:`Returned ${o.formType} ${o.id} to the employer: ${l}`}))}),i(`/app/cases/${a.id}#horbat`)},S=(e,t)=>(0,I.jsxs)(`fieldset`,{className:`radio-row`,children:[(0,I.jsx)(`legend`,{className:`field__label`,children:t}),[`yes`,`no`].map(t=>(0,I.jsxs)(`label`,{children:[(0,I.jsx)(`input`,{type:`radio`,name:e,required:!0,checked:s[e]===t,onChange:()=>c({...s,[e]:t})}),` `,t===`yes`?`Yes`:`No`]},t))]});if(o.formType===`HOR`)return I.jsx(Rec02HorReview,{job:a,report:o,db:n,reviewer:t,eligibility:m,interviews:h,allAnswered:g,allYes:_,question:S,reason:l,setReason:u,modal:d,setModal:f,onDecision:x});return(0,I.jsxs)(I.Fragment,{children:[(0,I.jsxs)(`nav`,{className:`crumbs`,"aria-label":`Breadcrumb`,children:[(0,I.jsx)(Pn,{to:`/app/cases`,children:`Work basket`}),` / `,(0,I.jsx)(Pn,{to:`/app/cases/${a.id}`,children:a.id}),` / `,(0,I.jsxs)(`span`,{"aria-current":`page`,children:[`Endorse `,o.id]})]}),(0,I.jsxs)(`div`,{className:`page-head`,children:[(0,I.jsxs)(`div`,{children:[(0,I.jsxs)(`h1`,{children:[`Review `,o.formType,` `,o.id]}),(0,I.jsxs)(`p`,{className:`muted`,children:[a.title,` · `,tr(n,a.employerId),` · you are the handling officer`]})]}),(0,I.jsx)(B,{tone:$i(`Waiting for endorsement`),children:`Waiting for endorsement`})]}),(0,I.jsxs)(`div`,{className:`two-col`,children:[(0,I.jsxs)(`div`,{children:[(0,I.jsx)(V,{title:`Submitted form`,res:`horbat`,children:(0,I.jsx)(H,{items:[[`Reference`,o.id],[`Form type`,o.formType===`HOR`?`HOR (Expatriate)`:`BAT (Foreign worker)`],[`Submitted`,F(o.submittedAt,!0)],[`Unfilled posts asked`,o.unfilledPosts],[`Posts requested / filled locally`,`${a.postsRequested} / ${a.postsFilledLocally}`],[`Employer justification`,o.justification]]})}),(0,I.jsxs)(V,{title:`Interview evidence`,res:`interviewProof`,children:[(0,I.jsx)(`ul`,{className:`evidence`,children:h.map(e=>(0,I.jsxs)(`li`,{children:[(0,I.jsx)(`strong`,{children:F(e.date,!0)}),` · `,e.mode,` · `,e.candidateIds.length,` candidate(s) ·`,` `,e.proofFile?(0,I.jsx)(B,{tone:`green`,children:e.proofFile}):(0,I.jsx)(B,{tone:`amber`,children:`No proof`}),(0,I.jsx)(`ul`,{children:e.candidateIds.map(t=>{let r=n.candidates.find(e=>e.id===t);return(0,I.jsxs)(`li`,{children:[r?.name,` — `,e.results[t]??`No result`]},t)})})]},e.id))}),(0,I.jsxs)(`p`,{className:m.proofOk?`note note--ok`:`note note--warn`,children:[`Interview proof for `,m.proofCount,` of the minimum `,n.settings.minLocalInterviewed,` local candidates.`]})]})]}),(0,I.jsx)(V,{title:`Endorsement checklist`,res:`horbatChecklist`,children:(0,I.jsxs)(`form`,{className:`form`,onSubmit:b,children:[S(`proof`,`Interview done with proof?`),S(`criteria`,`Candidates met the criteria?`),S(`complete`,`Form complete?`),g&&!_&&(0,I.jsx)(W,{label:`Return reason`,hint:`Mandatory when returning, up to 500 characters. The employer is notified.`,error:`Enter why the form is returned.`,children:(0,I.jsx)(`textarea`,{required:!0,maxLength:500,rows:4,value:l,onChange:e=>u(e.target.value)})}),_&&y&&(0,I.jsxs)(`p`,{className:`note note--warn`,role:`status`,children:[`Endorse stays disabled until the case has interview proof for at least `,n.settings.minLocalInterviewed,` local candidates.`]}),(0,I.jsxs)(`div`,{className:`form__actions`,children:[(0,I.jsx)(Pn,{to:`/app/cases/${a.id}`,className:`btn btn--ghost`,children:`Cancel`}),_?(0,I.jsx)(`button`,{type:`submit`,className:`btn btn--primary`,disabled:y,children:`Endorse and send to PAPD`}):(0,I.jsx)(`button`,{type:`submit`,className:`btn btn--danger`,disabled:!g,children:`Return to employer`})]})]})})]}),(0,I.jsx)(qi,{open:d===`endorse`,title:`Endorse ${o.id}?`,message:(0,I.jsx)(`p`,{children:`Your name and the date and time are recorded in place of the counter stamp. The case status becomes Sent to PAPD.`}),confirmLabel:`Endorse`,onConfirm:()=>x(`Endorsed`),onClose:()=>f(null)}),(0,I.jsx)(qi,{open:d===`return`,danger:!0,title:`Return ${o.id} to the employer?`,message:(0,I.jsx)(`p`,{children:`The employer is notified with your reason and can resubmit after fixing the form.`}),confirmLabel:`Return form`,onConfirm:()=>x(`Returned`),onClose:()=>f(null)})]})}var MP=[[`new`,`New job candidate`,`New candidate`],[`existing`,`Jobseeker record`,`Existing record`],[`ob`,`OB – LOE`,`OB – LOE`]],NP=e=>MP.find(t=>t[0]===e)[2],PP=[`SPM`,`STPM`,`Diploma`,`Bachelor's degree`,`Master's degree`],FP=[`MYFutureJobs`,`IPE`,`Career carnival`,`ASSIST / OB`],IP=[`Selangor`,`Kuala Lumpur`,`Johor`,`Pulau Pinang`,`Perak`,`Sabah`,`Sarawak`],LP=[`Profiling in the work basket`,`Profile sent to the employer`,`Profiling and profile sending`],RP=[`In process`,`Successful`,`Unsuccessful`],zP=ar(qn.toISOString()).slice(0,10),BP=e=>e===`Successful`?`green`:e===`Unsuccessful`?`red`:`amber`,VP=e=>e.type===`ob`&&!!e.obAction;function HP(){let e=R(),{db:t}=L(),[i,a]=(0,v.useState)(``),[o,s]=(0,v.useState)(null),[c,l]=(0,v.useState)(null),[u,d]=(0,v.useState)(null),f=t.jobseekerRecords.filter(candidate=>candidate.type===`new`),p=z(e.role,`talent`,`U`),m=i.trim().toLowerCase(),h=f.filter(candidate=>!m||[candidate.id,candidate.name,candidate.source,candidate.state].join(` `).toLowerCase().includes(m));
 const referralCounts = new Map(h.map(candidate => [candidate.id, new Set(jobseekerCaseRecords(t, candidate)
   .filter(record => record.sentAt && record.caseId)
   .map(record => record.caseId)).size]));
