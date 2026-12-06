@@ -173,6 +173,20 @@
       border-radius: var(--radius);
       background: var(--surface);
     }
+    .candidate-cv-review.modal { --cv-review-inset: clamp(.75rem, 2vw, 1.25rem); }
+    .candidate-cv-review .modal__head,
+    .candidate-cv-review .modal__body,
+    .candidate-cv-review .modal__foot { padding: .85rem var(--cv-review-inset); }
+    .candidate-cv-review .modal__body { grid-template-columns: minmax(0, 1fr); }
+    .candidate-cv-review .candidate-cv-preview {
+      grid-area: auto;
+      position: static;
+      inline-size: 100%;
+      box-sizing: border-box;
+    }
+    .candidate-cv-review .candidate-cv-preview__frame { block-size: clamp(15rem, calc(100dvh - 14rem), 40rem); }
+    .candidate-cv-review__empty { padding: 1.6rem 1rem; text-align: center; border: 1px dashed var(--border); border-radius: .5rem; background: var(--bg); }
+    .candidate-cv-review__empty p { margin: .35rem 0 0; }
     .candidate-cv-preview__head {
       display: flex;
       align-items: center;
@@ -7307,23 +7321,72 @@ if(i.formType==='HOR'&&e==='Endorsed'){
 }
 if(i.formType==='HOR'&&e==='Returned') i.returnedAt=n;
 let c=r.cases.find(e=>e.id===a.id);e===`Endorsed`?(i.endorsedBy=t.name,i.endorsedAt=n,c.status=`Sent to PAPD`,c.history.push({at:n,by:t.name,action:`Endorsed ${o.formType} ${o.id} and sent the case to PAPD`}),yr(r,a.id,o.id,n)):(i.returnReason=l,c.status=`In progress`,c.history.push({at:n,by:t.name,action:`Returned ${o.formType} ${o.id} to the employer: ${l}`}))}),i(`/app/cases/${a.id}#horbat`)},S=(e,t)=>(0,I.jsxs)(`fieldset`,{className:`radio-row`,children:[(0,I.jsx)(`legend`,{className:`field__label`,children:t}),[`yes`,`no`].map(t=>(0,I.jsxs)(`label`,{children:[(0,I.jsx)(`input`,{type:`radio`,name:e,required:!0,checked:s[e]===t,onChange:()=>c({...s,[e]:t})}),` `,t===`yes`?`Yes`:`No`]},t))]});if(o.formType===`HOR`)return I.jsx(Rec02HorReview,{job:a,report:o,db:n,reviewer:t,eligibility:m,interviews:h,allAnswered:g,allYes:_,question:S,reason:l,setReason:u,modal:d,setModal:f,onDecision:x});return(0,I.jsxs)(I.Fragment,{children:[(0,I.jsxs)(`nav`,{className:`crumbs`,"aria-label":`Breadcrumb`,children:[(0,I.jsx)(Pn,{to:`/app/cases`,children:`Work basket`}),` / `,(0,I.jsx)(Pn,{to:`/app/cases/${a.id}`,children:a.id}),` / `,(0,I.jsxs)(`span`,{"aria-current":`page`,children:[`Endorse `,o.id]})]}),(0,I.jsxs)(`div`,{className:`page-head`,children:[(0,I.jsxs)(`div`,{children:[(0,I.jsxs)(`h1`,{children:[`Review `,o.formType,` `,o.id]}),(0,I.jsxs)(`p`,{className:`muted`,children:[a.title,` · `,tr(n,a.employerId),` · you are the handling officer`]})]}),(0,I.jsx)(B,{tone:$i(`Waiting for endorsement`),children:`Waiting for endorsement`})]}),(0,I.jsxs)(`div`,{className:`two-col`,children:[(0,I.jsxs)(`div`,{children:[(0,I.jsx)(V,{title:`Submitted form`,res:`horbat`,children:(0,I.jsx)(H,{items:[[`Reference`,o.id],[`Form type`,o.formType===`HOR`?`HOR (Expatriate)`:`BAT (Foreign worker)`],[`Submitted`,F(o.submittedAt,!0)],[`Unfilled posts asked`,o.unfilledPosts],[`Posts requested / filled locally`,`${a.postsRequested} / ${a.postsFilledLocally}`],[`Employer justification`,o.justification]]})}),(0,I.jsxs)(V,{title:`Interview evidence`,res:`interviewProof`,children:[(0,I.jsx)(`ul`,{className:`evidence`,children:h.map(e=>(0,I.jsxs)(`li`,{children:[(0,I.jsx)(`strong`,{children:F(e.date,!0)}),` · `,e.mode,` · `,e.candidateIds.length,` candidate(s) ·`,` `,e.proofFile?(0,I.jsx)(B,{tone:`green`,children:e.proofFile}):(0,I.jsx)(B,{tone:`amber`,children:`No proof`}),(0,I.jsx)(`ul`,{children:e.candidateIds.map(t=>{let r=n.candidates.find(e=>e.id===t);return(0,I.jsxs)(`li`,{children:[r?.name,` — `,e.results[t]??`No result`]},t)})})]},e.id))}),(0,I.jsxs)(`p`,{className:m.proofOk?`note note--ok`:`note note--warn`,children:[`Interview proof for `,m.proofCount,` of the minimum `,n.settings.minLocalInterviewed,` local candidates.`]})]})]}),(0,I.jsx)(V,{title:`Endorsement checklist`,res:`horbatChecklist`,children:(0,I.jsxs)(`form`,{className:`form`,onSubmit:b,children:[S(`proof`,`Interview done with proof?`),S(`criteria`,`Candidates met the criteria?`),S(`complete`,`Form complete?`),g&&!_&&(0,I.jsx)(W,{label:`Return reason`,hint:`Mandatory when returning, up to 500 characters. The employer is notified.`,error:`Enter why the form is returned.`,children:(0,I.jsx)(`textarea`,{required:!0,maxLength:500,rows:4,value:l,onChange:e=>u(e.target.value)})}),_&&y&&(0,I.jsxs)(`p`,{className:`note note--warn`,role:`status`,children:[`Endorse stays disabled until the case has interview proof for at least `,n.settings.minLocalInterviewed,` local candidates.`]}),(0,I.jsxs)(`div`,{className:`form__actions`,children:[(0,I.jsx)(Pn,{to:`/app/cases/${a.id}`,className:`btn btn--ghost`,children:`Cancel`}),_?(0,I.jsx)(`button`,{type:`submit`,className:`btn btn--primary`,disabled:y,children:`Endorse and send to PAPD`}):(0,I.jsx)(`button`,{type:`submit`,className:`btn btn--danger`,disabled:!g,children:`Return to employer`})]})]})})]}),(0,I.jsx)(qi,{open:d===`endorse`,title:`Endorse ${o.id}?`,message:(0,I.jsx)(`p`,{children:`Your name and the date and time are recorded in place of the counter stamp. The case status becomes Sent to PAPD.`}),confirmLabel:`Endorse`,onConfirm:()=>x(`Endorsed`),onClose:()=>f(null)}),(0,I.jsx)(qi,{open:d===`return`,danger:!0,title:`Return ${o.id} to the employer?`,message:(0,I.jsx)(`p`,{children:`The employer is notified with your reason and can resubmit after fixing the form.`}),confirmLabel:`Return form`,onConfirm:()=>x(`Returned`),onClose:()=>f(null)})]})}var MP=[[`new`,`New job candidate`,`New candidate`],[`existing`,`Jobseeker record`,`Existing record`],[`ob`,`OB – LOE`,`OB – LOE`]],NP=e=>MP.find(t=>t[0]===e)[2],PP=[`SPM`,`STPM`,`Diploma`,`Bachelor's degree`,`Master's degree`],FP=[`MYFutureJobs`,`IPE`,`Career carnival`,`ASSIST / OB`],IP=[`Selangor`,`Kuala Lumpur`,`Johor`,`Pulau Pinang`,`Perak`,`Sabah`,`Sarawak`],LP=[`Profiling in the work basket`,`Profile sent to the employer`,`Profiling and profile sending`],RP=[`In process`,`Successful`,`Unsuccessful`],zP=ar(qn.toISOString()).slice(0,10),BP=e=>e===`Successful`?`green`:e===`Unsuccessful`?`red`:`amber`,VP=e=>e.type===`ob`&&!!e.obAction;
+
+// One-page fictional CV for the seeded C-101 record only.
+const rec13DemoCvPdf = `
+JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwg
+L1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2Ug
+L1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA1OTUgODQyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAg
+UiAvRjIgNSAwIFIgPj4gPj4gL0NvbnRlbnRzIDYgMCBSID4+CmVuZG9iago0IDAgb2JqCjw8IC9UeXBlIC9Gb250IC9T
+dWJ0eXBlIC9UeXBlMSAvQmFzZUZvbnQgL0hlbHZldGljYSA+PgplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvRm9udCAv
+U3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EtQm9sZCA+PgplbmRvYmoKNiAwIG9iago8PCAvTGVuZ3Ro
+IDEzMDkgPj4Kc3RyZWFtCkJUIC9GMiAxMCBUZiAwLjEzIDAuMzQgMC42NSByZyA1NCA3ODIgVGQgKFNBTVBMRSBDViAg
+LyAgREVNTyBPTkxZKSBUaiBFVApCVCAvRjIgMjYgVGYgMC4xMiAwLjE5IDAuMzAgcmcgNTQgNzQyIFRkIChOdXIgQWlu
+YSBiaW50aSBIYXNzYW4pIFRqIEVUCkJUIC9GMSAxNCBUZiAwLjEyIDAuMTkgMC4zMCByZyA1NCA3MTcgVGQgKEJ1c2lu
+ZXNzIEFuYWx5c3QgfCBTZWxhbmdvcikgVGogRVQKMC4xOCAwLjM2IDAuNjYgUkcgMS4yIHcgNTQgNjk1IG0gNTQxIDY5
+NSBsIFMKQlQgL0YyIDE0IFRmIDAuMTIgMC4xOSAwLjMwIHJnIDU0IDY2MCBUZCAoUHJvZmVzc2lvbmFsIFByb2ZpbGUp
+IFRqIEVUCkJUIC9GMSAxMSBUZiAwLjEyIDAuMTkgMC4zMCByZyA1NCA2MzYgVGQgKEJ1c2luZXNzIGFuYWx5c3Qgd2l0
+aCB0aHJlZSB5ZWFycyBvZiBleHBlcmllbmNlIGluIHJldGFpbCBiYW5raW5nLCkgVGogRVQKQlQgL0YxIDExIFRmIDAu
+MTIgMC4xOSAwLjMwIHJnIDU0IDYxOSBUZCAod2l0aCBhIGZvY3VzIG9uIFNRTCBhbmQgcmVwb3J0aW5nLikgVGogRVQK
+QlQgL0YyIDE0IFRmIDAuMTIgMC4xOSAwLjMwIHJnIDU0IDU3NSBUZCAoUHJvZmVzc2lvbmFsIEV4cGVyaWVuY2UpIFRq
+IEVUCkJUIC9GMiAxMiBUZiAwLjEyIDAuMTkgMC4zMCByZyA1NCA1NTEgVGQgKEJ1c2luZXNzIEFuYWx5c3QgfCBSZXRh
+aWwgQmFua2luZykgVGogRVQKQlQgL0YxIDExIFRmIDAuMTIgMC4xOSAwLjMwIHJnIDU0IDUzMiBUZCAoMyB5ZWFycykg
+VGogRVQKQlQgL0YxIDExIFRmIDAuMTIgMC4xOSAwLjMwIHJnIDU0IDUwOSBUZCAoLSBBbmFseXNlZCBidXNpbmVzcyBk
+YXRhIHVzaW5nIFNRTC4pIFRqIEVUCkJUIC9GMSAxMSBUZiAwLjEyIDAuMTkgMC4zMCByZyA1NCA0OTEgVGQgKC0gUHJl
+cGFyZWQgcmVwb3J0cyB0byBzdXBwb3J0IGJ1c2luZXNzIGFuYWx5c2lzLikgVGogRVQKQlQgL0YyIDE0IFRmIDAuMTIg
+MC4xOSAwLjMwIHJnIDU0IDQ0NiBUZCAoRWR1Y2F0aW9uKSBUaiBFVApCVCAvRjEgMTEgVGYgMC4xMiAwLjE5IDAuMzAg
+cmcgNTQgNDIyIFRkIChCYWNoZWxvcidzIGRlZ3JlZSkgVGogRVQKQlQgL0YyIDE0IFRmIDAuMTIgMC4xOSAwLjMwIHJn
+IDU0IDM3NyBUZCAoU2tpbGxzKSBUaiBFVApCVCAvRjEgMTEgVGYgMC4xMiAwLjE5IDAuMzAgcmcgNTQgMzUzIFRkIChT
+UUwgfCBCdXNpbmVzcyBhbmFseXNpcyB8IFJlcG9ydGluZykgVGogRVQKQlQgL0YxIDEwIFRmIDAuMTIgMC4xOSAwLjMw
+IHJnIDU0IDg1IFRkIChQcm90b3R5cGUgc2FtcGxlLiBUaGlzIGlzIG5vdCBhbiB1cGxvYWRlZCBjYW5kaWRhdGUgZG9j
+dW1lbnQuKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCnhyZWYKMCA3CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAw
+OSAwMDAwMCBuIAowMDAwMDAwMDU4IDAwMDAwIG4gCjAwMDAwMDAxMTUgMDAwMDAgbiAKMDAwMDAwMDI1MSAwMDAwMCBu
+IAowMDAwMDAwMzIxIDAwMDAwIG4gCjAwMDAwMDAzOTYgMDAwMDAgbiAKdHJhaWxlcgo8PCAvU2l6ZSA3IC9Sb290IDEg
+MCBSID4+CnN0YXJ0eHJlZgoxNzU2CiUlRU9GCg==
+`;
+let rec13DemoCvBlob;
+
+function Rec13CvPreviewSection({ candidate, onEdit }) {
+  const headingId = v.useId();
+  if (candidate.cv?.key) {
+    return I.jsx(CandidateCVPreview, { savedKey: candidate.cv.key, name: candidate.cv.name || candidate.name, fullDocument: true });
+  }
+  if (candidate.id === 'C-101' && candidate.name === 'Nur Aina binti Hassan') {
+    rec13DemoCvBlob ??= new Blob([Uint8Array.from(atob(rec13DemoCvPdf), value => value.charCodeAt(0))], { type: 'application/pdf' });
+    return I.jsx(CandidateCVPreview, {
+      file: rec13DemoCvBlob, name: 'C-101 Sample CV.pdf', fullDocument: true,
+      note: 'Sample CV for the demo. No CV was uploaded for this candidate.',
+    });
+  }
+  return I.jsxs('section', { className: 'candidate-cv-preview', 'aria-labelledby': headingId, children: [
+    I.jsx('header', { className: 'candidate-cv-preview__head', children:
+      I.jsx('h2', { id: headingId, className: 'sub', children: 'CV Preview' }),
+    }),
+    I.jsxs('div', { className: 'candidate-cv-review__empty', children: [
+      I.jsx('strong', { children: 'No CV uploaded' }),
+      I.jsx('p', { className: 'small muted', children: onEdit ? 'Use Edit Candidate to upload a PDF.' : 'There is no document to preview for this candidate.' }),
+    ] }),
+  ] });
+}
+
 function Rec13CvReview({ candidate, onClose, onEdit }) {
-  const summary = candidate.summary?.trim() || demoCandidateProfileSummary(candidate);
-  return I.jsxs(Ki, {
-    open: true, wide: true, title: 'CV Review', subtitle: candidate.name + ' · ' + candidate.id, onClose,
+  return I.jsx(Ki, {
+    open: true, wide: 'xl', className: 'candidate-cv-review', title: 'CV Review',
+    subtitle: candidate.name + ' · ' + candidate.id, onClose,
     footer: I.jsxs(I.Fragment, { children: [
       workflowButton('Close', onClose), onEdit && workflowButton('Edit Candidate', onEdit, { primary: true }),
     ] }),
-    children: [
-      workflowFacts([['Qualification', candidate.education], ['Experience', candidate.experience || 'Not recorded'],
-        ['Expected Salary', Number(candidate.salary) > 0 ? or(candidate.salary) : 'Not recorded']]),
-      summary && I.jsxs('section', { className: 'ai-profile-summary', children: [
-        I.jsx('h2', { className: 'sub', children: 'Profile Summary' }), I.jsx('p', { className: 'small', children: summary }),
-      ] }),
-      candidate.cv?.key
-        ? I.jsx(CandidateCVPreview, { savedKey: candidate.cv.key, name: candidate.cv.name || candidate.name })
-        : I.jsx('p', { className: 'note', children: 'No CV has been uploaded for this candidate.' }),
-    ],
+    children: I.jsx(Rec13CvPreviewSection, { candidate, onEdit }),
   });
 }
 
@@ -8903,7 +8966,7 @@ function downloadCandidateCV(file, name) {
 }
 
 
-function CandidateCVPreview({ file, savedKey, name }) {
+function CandidateCVPreview({ file, savedKey, name, fullDocument = false, note }) {
   const headingId = v.useId();
   const [preview, setPreview] = v.useState(null);
 
@@ -8938,6 +9001,7 @@ function CandidateCVPreview({ file, savedKey, name }) {
       I.jsxs('div', { children: [
         I.jsx('h2', { id: headingId, className: 'sub', children: 'CV Preview' }),
         I.jsx('p', { className: 'small muted', children: name }),
+        note && I.jsx('p', { className: 'small muted', children: note }),
       ] }),
       current?.url && I.jsx('a', {
         className: 'btn btn--ghost btn--sm', href: current.url, target: '_blank', rel: 'noopener',
@@ -8945,7 +9009,7 @@ function CandidateCVPreview({ file, savedKey, name }) {
       }),
     ] }),
     current?.url ? I.jsx('iframe', {
-      className: 'candidate-cv-preview__frame', src: `${current.url}#toolbar=0&navpanes=0&view=FitH`,
+      className: 'candidate-cv-preview__frame', src: fullDocument ? `${current.url}#navpanes=0&pagemode=none&view=FitH` : `${current.url}#toolbar=0&navpanes=0&view=FitH`,
       title: `CV preview for ${name}`,
     }) : I.jsx('p', {
       className: 'small muted', role: 'status',
