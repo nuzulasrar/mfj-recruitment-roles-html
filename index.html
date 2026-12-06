@@ -7300,11 +7300,137 @@ if(i.formType==='HOR'&&e==='Endorsed'){
   i.officerVerification={signature,name:t.name,position:t.roleLabel,date:n};
 }
 if(i.formType==='HOR'&&e==='Returned') i.returnedAt=n;
-let c=r.cases.find(e=>e.id===a.id);e===`Endorsed`?(i.endorsedBy=t.name,i.endorsedAt=n,c.status=`Sent to PAPD`,c.history.push({at:n,by:t.name,action:`Endorsed ${o.formType} ${o.id} and sent the case to PAPD`}),yr(r,a.id,o.id,n)):(i.returnReason=l,c.status=`In progress`,c.history.push({at:n,by:t.name,action:`Returned ${o.formType} ${o.id} to the employer: ${l}`}))}),i(`/app/cases/${a.id}#horbat`)},S=(e,t)=>(0,I.jsxs)(`fieldset`,{className:`radio-row`,children:[(0,I.jsx)(`legend`,{className:`field__label`,children:t}),[`yes`,`no`].map(t=>(0,I.jsxs)(`label`,{children:[(0,I.jsx)(`input`,{type:`radio`,name:e,required:!0,checked:s[e]===t,onChange:()=>c({...s,[e]:t})}),` `,t===`yes`?`Yes`:`No`]},t))]});if(o.formType===`HOR`)return I.jsx(Rec02HorReview,{job:a,report:o,db:n,reviewer:t,eligibility:m,interviews:h,allAnswered:g,allYes:_,question:S,reason:l,setReason:u,modal:d,setModal:f,onDecision:x});return(0,I.jsxs)(I.Fragment,{children:[(0,I.jsxs)(`nav`,{className:`crumbs`,"aria-label":`Breadcrumb`,children:[(0,I.jsx)(Pn,{to:`/app/cases`,children:`Work basket`}),` / `,(0,I.jsx)(Pn,{to:`/app/cases/${a.id}`,children:a.id}),` / `,(0,I.jsxs)(`span`,{"aria-current":`page`,children:[`Endorse `,o.id]})]}),(0,I.jsxs)(`div`,{className:`page-head`,children:[(0,I.jsxs)(`div`,{children:[(0,I.jsxs)(`h1`,{children:[`Review `,o.formType,` `,o.id]}),(0,I.jsxs)(`p`,{className:`muted`,children:[a.title,` · `,tr(n,a.employerId),` · you are the handling officer`]})]}),(0,I.jsx)(B,{tone:$i(`Waiting for endorsement`),children:`Waiting for endorsement`})]}),(0,I.jsxs)(`div`,{className:`two-col`,children:[(0,I.jsxs)(`div`,{children:[(0,I.jsx)(V,{title:`Submitted form`,res:`horbat`,children:(0,I.jsx)(H,{items:[[`Reference`,o.id],[`Form type`,o.formType===`HOR`?`HOR (Expatriate)`:`BAT (Foreign worker)`],[`Submitted`,F(o.submittedAt,!0)],[`Unfilled posts asked`,o.unfilledPosts],[`Posts requested / filled locally`,`${a.postsRequested} / ${a.postsFilledLocally}`],[`Employer justification`,o.justification]]})}),(0,I.jsxs)(V,{title:`Interview evidence`,res:`interviewProof`,children:[(0,I.jsx)(`ul`,{className:`evidence`,children:h.map(e=>(0,I.jsxs)(`li`,{children:[(0,I.jsx)(`strong`,{children:F(e.date,!0)}),` · `,e.mode,` · `,e.candidateIds.length,` candidate(s) ·`,` `,e.proofFile?(0,I.jsx)(B,{tone:`green`,children:e.proofFile}):(0,I.jsx)(B,{tone:`amber`,children:`No proof`}),(0,I.jsx)(`ul`,{children:e.candidateIds.map(t=>{let r=n.candidates.find(e=>e.id===t);return(0,I.jsxs)(`li`,{children:[r?.name,` — `,e.results[t]??`No result`]},t)})})]},e.id))}),(0,I.jsxs)(`p`,{className:m.proofOk?`note note--ok`:`note note--warn`,children:[`Interview proof for `,m.proofCount,` of the minimum `,n.settings.minLocalInterviewed,` local candidates.`]})]})]}),(0,I.jsx)(V,{title:`Endorsement checklist`,res:`horbatChecklist`,children:(0,I.jsxs)(`form`,{className:`form`,onSubmit:b,children:[S(`proof`,`Interview done with proof?`),S(`criteria`,`Candidates met the criteria?`),S(`complete`,`Form complete?`),g&&!_&&(0,I.jsx)(W,{label:`Return reason`,hint:`Mandatory when returning, up to 500 characters. The employer is notified.`,error:`Enter why the form is returned.`,children:(0,I.jsx)(`textarea`,{required:!0,maxLength:500,rows:4,value:l,onChange:e=>u(e.target.value)})}),_&&y&&(0,I.jsxs)(`p`,{className:`note note--warn`,role:`status`,children:[`Endorse stays disabled until the case has interview proof for at least `,n.settings.minLocalInterviewed,` local candidates.`]}),(0,I.jsxs)(`div`,{className:`form__actions`,children:[(0,I.jsx)(Pn,{to:`/app/cases/${a.id}`,className:`btn btn--ghost`,children:`Cancel`}),_?(0,I.jsx)(`button`,{type:`submit`,className:`btn btn--primary`,disabled:y,children:`Endorse and send to PAPD`}):(0,I.jsx)(`button`,{type:`submit`,className:`btn btn--danger`,disabled:!g,children:`Return to employer`})]})]})})]}),(0,I.jsx)(qi,{open:d===`endorse`,title:`Endorse ${o.id}?`,message:(0,I.jsx)(`p`,{children:`Your name and the date and time are recorded in place of the counter stamp. The case status becomes Sent to PAPD.`}),confirmLabel:`Endorse`,onConfirm:()=>x(`Endorsed`),onClose:()=>f(null)}),(0,I.jsx)(qi,{open:d===`return`,danger:!0,title:`Return ${o.id} to the employer?`,message:(0,I.jsx)(`p`,{children:`The employer is notified with your reason and can resubmit after fixing the form.`}),confirmLabel:`Return form`,onConfirm:()=>x(`Returned`),onClose:()=>f(null)})]})}var MP=[[`new`,`New job candidate`,`New candidate`],[`existing`,`Jobseeker record`,`Existing record`],[`ob`,`OB – LOE`,`OB – LOE`]],NP=e=>MP.find(t=>t[0]===e)[2],PP=[`SPM`,`STPM`,`Diploma`,`Bachelor's degree`,`Master's degree`],FP=[`MYFutureJobs`,`IPE`,`Career carnival`,`ASSIST / OB`],IP=[`Selangor`,`Kuala Lumpur`,`Johor`,`Pulau Pinang`,`Perak`,`Sabah`,`Sarawak`],LP=[`Profiling in the work basket`,`Profile sent to the employer`,`Profiling and profile sending`],RP=[`In process`,`Successful`,`Unsuccessful`],zP=ar(qn.toISOString()).slice(0,10),BP=e=>e===`Successful`?`green`:e===`Unsuccessful`?`red`:`amber`,VP=e=>e.type===`ob`&&!!e.obAction;function HP(){let e=R(),{db:t}=L(),[i,a]=(0,v.useState)(``),[o,s]=(0,v.useState)(null),[c,l]=(0,v.useState)(null),[u,d]=(0,v.useState)(null),f=t.jobseekerRecords.filter(candidate=>candidate.type===`new`),p=z(e.role,`talent`,`U`),m=i.trim().toLowerCase(),h=f.filter(candidate=>!m||[candidate.id,candidate.name,candidate.source,candidate.state].join(` `).toLowerCase().includes(m));
+let c=r.cases.find(e=>e.id===a.id);e===`Endorsed`?(i.endorsedBy=t.name,i.endorsedAt=n,c.status=`Sent to PAPD`,c.history.push({at:n,by:t.name,action:`Endorsed ${o.formType} ${o.id} and sent the case to PAPD`}),yr(r,a.id,o.id,n)):(i.returnReason=l,c.status=`In progress`,c.history.push({at:n,by:t.name,action:`Returned ${o.formType} ${o.id} to the employer: ${l}`}))}),i(`/app/cases/${a.id}#horbat`)},S=(e,t)=>(0,I.jsxs)(`fieldset`,{className:`radio-row`,children:[(0,I.jsx)(`legend`,{className:`field__label`,children:t}),[`yes`,`no`].map(t=>(0,I.jsxs)(`label`,{children:[(0,I.jsx)(`input`,{type:`radio`,name:e,required:!0,checked:s[e]===t,onChange:()=>c({...s,[e]:t})}),` `,t===`yes`?`Yes`:`No`]},t))]});if(o.formType===`HOR`)return I.jsx(Rec02HorReview,{job:a,report:o,db:n,reviewer:t,eligibility:m,interviews:h,allAnswered:g,allYes:_,question:S,reason:l,setReason:u,modal:d,setModal:f,onDecision:x});return(0,I.jsxs)(I.Fragment,{children:[(0,I.jsxs)(`nav`,{className:`crumbs`,"aria-label":`Breadcrumb`,children:[(0,I.jsx)(Pn,{to:`/app/cases`,children:`Work basket`}),` / `,(0,I.jsx)(Pn,{to:`/app/cases/${a.id}`,children:a.id}),` / `,(0,I.jsxs)(`span`,{"aria-current":`page`,children:[`Endorse `,o.id]})]}),(0,I.jsxs)(`div`,{className:`page-head`,children:[(0,I.jsxs)(`div`,{children:[(0,I.jsxs)(`h1`,{children:[`Review `,o.formType,` `,o.id]}),(0,I.jsxs)(`p`,{className:`muted`,children:[a.title,` · `,tr(n,a.employerId),` · you are the handling officer`]})]}),(0,I.jsx)(B,{tone:$i(`Waiting for endorsement`),children:`Waiting for endorsement`})]}),(0,I.jsxs)(`div`,{className:`two-col`,children:[(0,I.jsxs)(`div`,{children:[(0,I.jsx)(V,{title:`Submitted form`,res:`horbat`,children:(0,I.jsx)(H,{items:[[`Reference`,o.id],[`Form type`,o.formType===`HOR`?`HOR (Expatriate)`:`BAT (Foreign worker)`],[`Submitted`,F(o.submittedAt,!0)],[`Unfilled posts asked`,o.unfilledPosts],[`Posts requested / filled locally`,`${a.postsRequested} / ${a.postsFilledLocally}`],[`Employer justification`,o.justification]]})}),(0,I.jsxs)(V,{title:`Interview evidence`,res:`interviewProof`,children:[(0,I.jsx)(`ul`,{className:`evidence`,children:h.map(e=>(0,I.jsxs)(`li`,{children:[(0,I.jsx)(`strong`,{children:F(e.date,!0)}),` · `,e.mode,` · `,e.candidateIds.length,` candidate(s) ·`,` `,e.proofFile?(0,I.jsx)(B,{tone:`green`,children:e.proofFile}):(0,I.jsx)(B,{tone:`amber`,children:`No proof`}),(0,I.jsx)(`ul`,{children:e.candidateIds.map(t=>{let r=n.candidates.find(e=>e.id===t);return(0,I.jsxs)(`li`,{children:[r?.name,` — `,e.results[t]??`No result`]},t)})})]},e.id))}),(0,I.jsxs)(`p`,{className:m.proofOk?`note note--ok`:`note note--warn`,children:[`Interview proof for `,m.proofCount,` of the minimum `,n.settings.minLocalInterviewed,` local candidates.`]})]})]}),(0,I.jsx)(V,{title:`Endorsement checklist`,res:`horbatChecklist`,children:(0,I.jsxs)(`form`,{className:`form`,onSubmit:b,children:[S(`proof`,`Interview done with proof?`),S(`criteria`,`Candidates met the criteria?`),S(`complete`,`Form complete?`),g&&!_&&(0,I.jsx)(W,{label:`Return reason`,hint:`Mandatory when returning, up to 500 characters. The employer is notified.`,error:`Enter why the form is returned.`,children:(0,I.jsx)(`textarea`,{required:!0,maxLength:500,rows:4,value:l,onChange:e=>u(e.target.value)})}),_&&y&&(0,I.jsxs)(`p`,{className:`note note--warn`,role:`status`,children:[`Endorse stays disabled until the case has interview proof for at least `,n.settings.minLocalInterviewed,` local candidates.`]}),(0,I.jsxs)(`div`,{className:`form__actions`,children:[(0,I.jsx)(Pn,{to:`/app/cases/${a.id}`,className:`btn btn--ghost`,children:`Cancel`}),_?(0,I.jsx)(`button`,{type:`submit`,className:`btn btn--primary`,disabled:y,children:`Endorse and send to PAPD`}):(0,I.jsx)(`button`,{type:`submit`,className:`btn btn--danger`,disabled:!g,children:`Return to employer`})]})]})})]}),(0,I.jsx)(qi,{open:d===`endorse`,title:`Endorse ${o.id}?`,message:(0,I.jsx)(`p`,{children:`Your name and the date and time are recorded in place of the counter stamp. The case status becomes Sent to PAPD.`}),confirmLabel:`Endorse`,onConfirm:()=>x(`Endorsed`),onClose:()=>f(null)}),(0,I.jsx)(qi,{open:d===`return`,danger:!0,title:`Return ${o.id} to the employer?`,message:(0,I.jsx)(`p`,{children:`The employer is notified with your reason and can resubmit after fixing the form.`}),confirmLabel:`Return form`,onConfirm:()=>x(`Returned`),onClose:()=>f(null)})]})}var MP=[[`new`,`New job candidate`,`New candidate`],[`existing`,`Jobseeker record`,`Existing record`],[`ob`,`OB – LOE`,`OB – LOE`]],NP=e=>MP.find(t=>t[0]===e)[2],PP=[`SPM`,`STPM`,`Diploma`,`Bachelor's degree`,`Master's degree`],FP=[`MYFutureJobs`,`IPE`,`Career carnival`,`ASSIST / OB`],IP=[`Selangor`,`Kuala Lumpur`,`Johor`,`Pulau Pinang`,`Perak`,`Sabah`,`Sarawak`],LP=[`Profiling in the work basket`,`Profile sent to the employer`,`Profiling and profile sending`],RP=[`In process`,`Successful`,`Unsuccessful`],zP=ar(qn.toISOString()).slice(0,10),BP=e=>e===`Successful`?`green`:e===`Unsuccessful`?`red`:`amber`,VP=e=>e.type===`ob`&&!!e.obAction;
+function Rec13CvReview({ candidate, onClose, onEdit }) {
+  const summary = candidate.summary?.trim() || demoCandidateProfileSummary(candidate);
+  return I.jsxs(Ki, {
+    open: true, wide: true, title: 'CV Review', subtitle: candidate.name + ' · ' + candidate.id, onClose,
+    footer: I.jsxs(I.Fragment, { children: [
+      workflowButton('Close', onClose), onEdit && workflowButton('Edit Candidate', onEdit, { primary: true }),
+    ] }),
+    children: [
+      workflowFacts([['Qualification', candidate.education], ['Experience', candidate.experience || 'Not recorded'],
+        ['Expected Salary', Number(candidate.salary) > 0 ? or(candidate.salary) : 'Not recorded']]),
+      summary && I.jsxs('section', { className: 'ai-profile-summary', children: [
+        I.jsx('h2', { className: 'sub', children: 'Profile Summary' }), I.jsx('p', { className: 'small', children: summary }),
+      ] }),
+      candidate.cv?.key
+        ? I.jsx(CandidateCVPreview, { savedKey: candidate.cv.key, name: candidate.cv.name || candidate.name })
+        : I.jsx('p', { className: 'note', children: 'No CV has been uploaded for this candidate.' }),
+    ],
+  });
+}
+
+function rec13JobOrderMatches(db, officer, candidate) {
+  const alreadyReferred = new Set(jobseekerCaseRecords(db, candidate).filter(record => record.sentAt).map(record => record.caseId));
+  const profile = { ...candidate, useRecordedDetails: true };
+  return workBasketVacancies(db, officer)
+    .filter(job => canAddProfile(job, officer) && !alreadyReferred.has(job.id))
+    .map(job => {
+      const fits = mN(job, candidate, profile);
+      return { job, fits, matched: fits.filter(fit => fit === true).length };
+    })
+    .sort((a, b) => b.matched - a.matched || a.job.title.localeCompare(b.job.title) || a.job.id.localeCompare(b.job.id));
+}
+
+function rec13FitMark(fit, label) {
+  const status = fit == null ? 'Not enough information' : fit ? 'Met' : 'Not met';
+  return I.jsxs('span', { className: 'fits', title: status, children: [
+    I.jsx(B, { tone: fit == null ? 'slate' : fit ? 'green' : 'red', children: I.jsx('span', { 'aria-hidden': true, children: fit == null ? '—' : fit ? '✓' : '✕' }) }),
+    I.jsx('span', { className: 'visually-hidden', children: label + ': ' + status }),
+  ] });
+}
+
+function Rec13MatchJobOrder({ candidate, onClose }) {
+  const officer = R();
+  const { db, mutate } = L();
+  const [selected, setSelected] = v.useState(new Set());
+  const [viewId, setViewId] = v.useState('');
+  const [confirm, setConfirm] = v.useState(false);
+  const [result, setResult] = v.useState('');
+  const rows = rec13JobOrderMatches(db, officer, candidate);
+  const chosen = rows.filter(row => selected.has(row.job.id));
+  const viewJob = rows.find(row => row.job.id === viewId)?.job;
+  const summary = candidate.summary?.trim() || demoCandidateProfileSummary(candidate);
+  const labels = ['Qualification', 'Experience', 'Occupation', 'Salary'];
+  const caseCount = (count, one, many) => count + ' ' + (count === 1 ? one : many);
+  const salaryText = job => Number(job.salary) > 0
+    ? Number(job.salaryMax) > Number(job.salary) ? or(job.salary) + ' – ' + or(job.salaryMax) : or(job.salary) : '—';
+
+  function recordReferrals() {
+    if (!chosen.length || !z(officer.role, 'sendCandidates', 'C')) return;
+    const ids = new Set(chosen.map(row => row.job.id));
+    const at = new Date().toISOString();
+    mutate('Recorded job order referrals for ' + candidate.id, candidate.id, officer.state ?? 'National', data => {
+      const person = data.jobseekerRecords.find(record => record.id === candidate.id);
+      if (!person) return;
+      const entry = { kind: 'candidate', person, profile: person, score: null };
+      for (const { job } of rec13JobOrderMatches(data, officer, person)) {
+        if (ids.has(job.id)) addProfileReferral(data, job, entry, officer, at);
+      }
+    });
+    setSelected(new Set());
+    setResult(caseCount(chosen.length, 'referral recorded', 'referrals recorded') + ' in this demo. No email was sent.');
+  }
+
+  return I.jsxs(I.Fragment, { children: [
+    I.jsxs(Ki, {
+      open: true, wide: 'xl', title: 'Match My Job Order?', onClose,
+      children: [
+        workflowFacts([['Candidate', candidate.name + ' · ' + candidate.id], ['Qualification', candidate.education],
+          ['Experience', candidate.experience || 'Not recorded'], ['Expected Salary', Number(candidate.salary) > 0 ? or(candidate.salary) : 'Not recorded']]),
+        summary && I.jsxs('section', { className: 'ai-profile-summary', children: [
+          I.jsx('h2', { className: 'sub', children: 'Profile Summary' }), I.jsx('p', { className: 'small', children: summary }),
+        ] }),
+        I.jsxs('div', { className: 'workflow-footer', children: [
+          I.jsxs('div', { children: [
+            I.jsx('h2', { className: 'sub', children: 'Matching Job Orders' }),
+            I.jsx('p', { className: 'small muted', children: 'Compare the four fit checks, then select the job orders you want to refer this candidate to.' }),
+          ] }),
+          I.jsx(B, { tone: 'blue', children: caseCount(rows.length, 'job order found', 'job orders found') }),
+        ] }),
+        I.jsx(za, {
+          caption: 'Matching job orders and fit criteria', rows, rowKey: row => row.job.id,
+          selectable: true, selected, onSelect: setSelected,
+          empty: 'No open job orders in your Work Basket are available for this candidate.',
+          columns: [
+            { key: 'title', header: 'Job Title', value: row => row.job.title },
+            { key: 'id', header: 'Job Order ID', value: row => row.job.id },
+            { key: 'employer', header: 'Employer', value: row => tr(db, row.job.employerId) },
+            { key: 'salary', header: 'Salary', type: 'number', value: row => row.job.salary, render: row => salaryText(row.job) },
+            { key: 'vacancies', header: 'Vacancies', type: 'number', value: row => row.job.postsRequested - row.job.postsFilledLocally },
+            { key: 'view', header: 'View JD', sortable: false, value: row => row.job.id,
+              render: row => workflowButton('View JD', () => setViewId(row.job.id), { 'aria-label': 'View job description for ' + row.job.title }) },
+            ...labels.map((label, index) => ({ key: 'fit-' + index, header: label, sortable: false,
+              value: row => row.fits[index], render: row => rec13FitMark(row.fits[index], label) })),
+          ],
+        }),
+        result && I.jsx('p', { className: 'note note--ok', role: 'status', children: result }),
+      ],
+      footer: I.jsxs('div', { className: 'workflow-footer', children: [
+        I.jsxs('div', { className: 'workflow-inline', children: [
+          workflowButton('Clear Selection', () => setSelected(new Set()), { disabled: !chosen.length }),
+          I.jsx('span', { role: 'status', children: caseCount(chosen.length, 'job order selected', 'job orders selected') }),
+        ] }),
+        I.jsxs('div', { className: 'workflow-inline', children: [
+          workflowButton('Cancel', onClose),
+          workflowButton('Proceed Referral', () => setConfirm(true), { primary: true, disabled: !chosen.length }),
+        ] }),
+      ] }),
+    }),
+    viewJob && I.jsx(Rec08VacancyDetails, { job: viewJob, employerName: tr(db, viewJob.employerId), onClose: () => setViewId('') }, viewJob.id),
+    confirm && I.jsx(qi, {
+      open: true, title: 'Confirm Referral', confirmLabel: 'Record Referral', onClose: () => setConfirm(false),
+      message: 'Record a demo referral for ' + candidate.name + ' to ' + caseCount(chosen.length, 'job order', 'job orders') + '? No email will be sent.',
+      onConfirm: recordReferrals,
+    }),
+  ] });
+}
+function HP(){let e=R(),{db:t}=L(),[i,a]=(0,v.useState)(``),[o,s]=(0,v.useState)(null),[c,l]=(0,v.useState)(null),[u,d]=(0,v.useState)(null),[review,setReview]=v.useState(null),[matchCandidate,setMatchCandidate]=v.useState(null),f=t.jobseekerRecords.filter(candidate=>candidate.type===`new`),p=z(e.role,`talent`,`U`),m=i.trim().toLowerCase(),h=f.filter(candidate=>!m||[candidate.id,candidate.name,candidate.source,candidate.state].join(` `).toLowerCase().includes(m));
 const referralCounts = new Map(h.map(candidate => [candidate.id, new Set(jobseekerCaseRecords(t, candidate)
   .filter(record => record.sentAt && record.caseId)
   .map(record => record.caseId)).size]));
-return(0,I.jsxs)(I.Fragment,{children:[(0,I.jsx)(ra,{title:`Candidate`,desc:`Register new candidates and view their profiles.`}),(0,I.jsx)(`div`,{className:`filters card`,children:(0,I.jsxs)(`label`,{className:`field field--inline grow`,children:[(0,I.jsx)(`span`,{className:`field__label`,children:`Search`}),(0,I.jsx)(`input`,{type:`search`,placeholder:`Candidate name, ID, source or state`,value:i,onChange:e=>a(e.target.value)})]})}),(0,I.jsxs)(V,{id:`jobseeker-candidates`,title:`Candidates`,res:`talent`,actions:z(e.role,`talent`,`C`)&&(0,I.jsx)(`button`,{type:`button`,className:`btn btn--primary`,onClick:()=>l({}),children:`＋ Add candidate`}),children:[(0,I.jsx)(za,{caption:`Candidates`,rows:h,rowKey:e=>e.id,onOpen:s,openLabel:e=>`Open the AI profile summary of ${e.name}`,empty:`No candidates found.`,columns:[{key:`id`,header:`Candidate ID`,value:e=>e.id,render:e=>(0,I.jsx)(`strong`,{children:e.id})},{key:`name`,header:`Name`,value:e=>e.name,render:e=>(0,I.jsx)(`strong`,{children:e.name})},{key:`edu`,header:`Education level`,value:e=>PP.indexOf(e.education),render:e=>e.education},{key:`source`,header:`Source`,value:e=>e.source,render:e=>(0,I.jsx)(B,{tone:`blue`,children:e.source})},{key:`state`,header:`State`,value:e=>e.state},{key:`salary`,header:`Expected salary`,type:`number`,value:e=>e.salary,render:e=>(0,I.jsx)(`span`,{className:`nowrap`,children:or(e.salary)})},{key:`referralCount`,header:`Times Referred`,type:`number`,value:candidate=>referralCounts.get(candidate.id)??0},{key:`act`,header:`AI Profile Summary`,sortable:!1,value:()=>``,render:e=>(0,I.jsx)(`button`,{type:`button`,className:`btn btn--ghost btn--sm`,onClick:t=>{t.stopPropagation(),s(e)},children:I.jsx(AIProfileSummaryLabel,{text:`Summary`})})},{key:`status`,header:`Status`,value:e=>e.status,render:e=>(0,I.jsxs)(`span`,{className:`card__actions`,style:{flexWrap:`nowrap`},children:[(0,I.jsx)(B,{tone:BP(e.status),children:e.status}),p&&(0,I.jsx)(`button`,{type:`button`,className:`btn btn--ghost btn--sm`,onClick:t=>{t.stopPropagation(),l({j:e})},children:`Edit`})]})}]}),(0,I.jsxs)(`div`,{className:`muted small table-foot foot-note`,children:[(0,I.jsxs)(`span`,{children:[`Showing `,h.length,` candidate records`]}),(0,I.jsx)(`span`,{children:`Personal data and CVs need controlled access in the real system.`})]})]}),(0,I.jsx)(Ki,{open:!!o,title:I.jsx(AIProfileSummaryLabel,{}),subtitle:o?`${o.id} · ${o.name}`:``,onClose:()=>s(null),closedBy:`any`,wide:!0,footer:o&&(0,I.jsxs)(I.Fragment,{children:[z(e.role,`talent`,`C`)&&(0,I.jsx)(`button`,{type:`button`,className:`btn btn--ghost`,onClick:()=>{d(o),s(null)},children:`Send to a case`}),p&&(0,I.jsx)(`button`,{type:`button`,className:`btn btn--primary`,onClick:()=>{l({j:o}),s(null)},children:`Edit`})]}),children:o&&(0,I.jsx)(UP,{j:o})}),c&&(0,I.jsx)(WP,{j:c.j,onClose:()=>l(null)}),u&&(0,I.jsx)(GP,{j:u,onClose:()=>d(null)})]})}function UP({j:e}){let{db:t}=L(),n=jobseekerCaseRecords(t,e);return(0,I.jsxs)(I.Fragment,{children:[I.jsx(`div`,{className:`ai-profile-summary`,children:I.jsx(`p`,{className:`small`,children:e.summary?.trim()||demoCandidateProfileSummary(e)||`No summary yet.`})}),(0,I.jsx)(H,{items:[[`Name`,e.name],[`Education`,e.education],[`Source`,e.source],[`Expected salary`,or(e.salary)],[`Experience`,e.experience||`Not filled in`],[`Match score`,`${e.score}%`],[`State`,e.state],[`Status`,(0,I.jsx)(B,{tone:BP(e.status),children:e.status},`s`)],[`Phone`,e.phone],[`E-mail`,e.email],...(e.cv ? [[`CV`,I.jsx(CandidateCVDownload,{attachment:e.cv})]] : []),[`Added`,`${F(e.createdAt)} · ${e.createdBy}`]]}),(0,I.jsx)(`h3`,{className:`sub`,children:`Sent to Recruitment Cases`}),(0,I.jsx)(`p`,{className:`small muted`,children:n.length?n.map(e=>`${e.caseId} · ${e.interviewStatus}`).join(` · `):`Not sent to a case yet.`})]})}function WP({j:e,onClose:t}){let n=R(),{db:r,mutate:i}=L(),[o,s]=(0,v.useState)({name:e?.name??``,education:e?.education??`SPM`,source:e?.source??`MYFutureJobs`,state:e?.state??n.state??`Selangor`,salary:String(e?.salary??3500),phone:e?.phone??``,email:e?.email??``,experience:e?.experience??``,status:e?.status??`In process`});
+return(0,I.jsxs)(I.Fragment,{children:[(0,I.jsx)(ra,{title:`Candidate`,desc:`Register new candidates and view their profiles.`}),(0,I.jsx)(`div`,{className:`filters card`,children:(0,I.jsxs)(`label`,{className:`field field--inline grow`,children:[(0,I.jsx)(`span`,{className:`field__label`,children:`Search`}),(0,I.jsx)(`input`,{type:`search`,placeholder:`Candidate name, ID, source or state`,value:i,onChange:e=>a(e.target.value)})]})}),(0,I.jsxs)(V,{id:`jobseeker-candidates`,title:`Candidates`,res:`talent`,actions:z(e.role,`talent`,`C`)&&(0,I.jsx)(`button`,{type:`button`,className:`btn btn--primary`,onClick:()=>l({}),children:`＋ Add candidate`}),children:[(0,I.jsx)(za,{caption:`Candidates`,rows:h,rowKey:e=>e.id,onOpen:s,openLabel:e=>`Open the AI profile summary of ${e.name}`,empty:`No candidates found.`,columns:[{key:`id`,header:`Candidate ID`,value:e=>e.id,render:e=>(0,I.jsx)(`strong`,{children:e.id})},{key:`name`,header:`Name`,value:e=>e.name,render:e=>(0,I.jsx)(`strong`,{children:e.name})},{key:`edu`,header:`Education level`,value:e=>PP.indexOf(e.education),render:e=>e.education},{key:`source`,header:`Source`,value:e=>e.source,render:e=>(0,I.jsx)(B,{tone:`blue`,children:e.source})},{key:`state`,header:`State`,value:e=>e.state},{key:`salary`,header:`Expected salary`,type:`number`,value:e=>e.salary,render:e=>(0,I.jsx)(`span`,{className:`nowrap`,children:or(e.salary)})},{key:`referralCount`,header:`Times Referred`,type:`number`,value:candidate=>referralCounts.get(candidate.id)??0},{key:`act`,header:`AI Profile Summary`,sortable:!1,value:()=>``,render:e=>(0,I.jsx)(`button`,{type:`button`,className:`btn btn--ghost btn--sm`,onClick:t=>{t.stopPropagation(),s(e)},children:I.jsx(AIProfileSummaryLabel,{text:`Summary`})})},{key:`status`,header:`Status`,value:e=>e.status,render:e=>(0,I.jsxs)(`span`,{className:`card__actions`,style:{flexWrap:`nowrap`},children:[(0,I.jsx)(B,{tone:BP(e.status),children:e.status}),p&&(0,I.jsx)(`button`,{type:`button`,className:`btn btn--ghost btn--sm`,onClick:t=>{t.stopPropagation(),l({j:e})},children:`Edit`})]})}]}),(0,I.jsxs)(`div`,{className:`muted small table-foot foot-note`,children:[(0,I.jsxs)(`span`,{children:[`Showing `,h.length,` candidate records`]}),(0,I.jsx)(`span`,{children:`Personal data and CVs need controlled access in the real system.`})]})]}),(0,I.jsx)(Ki,{open:!!o,title:I.jsx(AIProfileSummaryLabel,{}),subtitle:o?`${o.id} · ${o.name}`:``,onClose:()=>s(null),closedBy:`any`,wide:!0,footer:o&&(0,I.jsxs)(I.Fragment,{children:[workflowButton('CV Review',()=>{setReview(o);s(null)}),z(e.role,'sendCandidates','C')&&workflowButton('Match My Job Order?',()=>{setMatchCandidate(o);s(null)},{primary:true}),z(e.role,`talent`,`C`)&&(0,I.jsx)(`button`,{type:`button`,className:`btn btn--ghost`,onClick:()=>{d(o),s(null)},children:`Send to a case`}),p&&(0,I.jsx)(`button`,{type:`button`,className:`btn btn--primary`,onClick:()=>{l({j:o}),s(null)},children:`Edit`})]}),children:o&&(0,I.jsx)(UP,{j:o})}),c&&(0,I.jsx)(WP,{j:c.j,onClose:()=>l(null)}),u&&(0,I.jsx)(GP,{j:u,onClose:()=>d(null)}),review&&I.jsx(Rec13CvReview,{candidate:review,onClose:()=>{s(review);setReview(null)},onEdit:p?()=>{l({j:review});setReview(null)}:undefined}),matchCandidate&&I.jsx(Rec13MatchJobOrder,{candidate:matchCandidate,onClose:()=>{s(matchCandidate);setMatchCandidate(null)}})]})}function UP({j:e}){let{db:t}=L(),n=jobseekerCaseRecords(t,e);return(0,I.jsxs)(I.Fragment,{children:[I.jsx(`div`,{className:`ai-profile-summary`,children:I.jsx(`p`,{className:`small`,children:e.summary?.trim()||demoCandidateProfileSummary(e)||`No summary yet.`})}),(0,I.jsx)(H,{items:[[`Name`,e.name],[`Education`,e.education],[`Source`,e.source],[`Expected salary`,or(e.salary)],[`Experience`,e.experience||`Not filled in`],[`Match score`,`${e.score}%`],[`State`,e.state],[`Status`,(0,I.jsx)(B,{tone:BP(e.status),children:e.status},`s`)],[`Phone`,e.phone],[`E-mail`,e.email],...(e.cv ? [[`CV`,I.jsx(CandidateCVDownload,{attachment:e.cv})]] : []),[`Added`,`${F(e.createdAt)} · ${e.createdBy}`]]}),(0,I.jsx)(`h3`,{className:`sub`,children:`Sent to Recruitment Cases`}),(0,I.jsx)(`p`,{className:`small muted`,children:n.length?n.map(e=>`${e.caseId} · ${e.interviewStatus}`).join(` · `):`Not sent to a case yet.`})]})}function WP({j:e,onClose:t}){let n=R(),{db:r,mutate:i}=L(),[o,s]=(0,v.useState)({name:e?.name??``,education:e?.education??`SPM`,source:e?.source??`MYFutureJobs`,state:e?.state??n.state??`Selangor`,salary:String(e?.salary??3500),phone:e?.phone??``,email:e?.email??``,experience:e?.experience??``,status:e?.status??`In process`});
 const initialDetails = v.useRef(o);
 const editedDetails = v.useRef(new Set());
 const autofilledDetails = v.useRef(new Set());
