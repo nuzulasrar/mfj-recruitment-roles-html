@@ -6364,16 +6364,32 @@ function _N({ fits }) {
       ],
     }, label);
   }) });
-}function vN({c:e}){let t=R(),{db:n}=L(),[r,i]=(0,v.useState)(!1),[a,o]=(0,v.useState)(null),s=n.candidates.filter(t=>t.caseId===e.id&&t.sentAt),c=candidate=>candidate.jobseekerId
+}
+
+function rec11MatchTag(candidate, profile, score) {
+  // Tag the method actually used in this row, not just the referral source.
+  if (score != null) return { label: 'MFJ', tone: 'blue' };
+  const isObLoe = [candidate, profile].some(record =>
+    record?.type === 'ob' || /^(?:assist\s*\/\s*ob|ob[\s/\-–—]*loe)$/i.test(record?.source?.trim() ?? ''));
+  return isObLoe ? { label: 'OB-LOE', tone: 'violet' } : { label: 'Candidate', tone: 'slate' };
+}
+function vN({c:e}){let t=R(),{db:n}=L(),[r,i]=(0,v.useState)(!1),[a,o]=(0,v.useState)(null),s=n.candidates.filter(t=>t.caseId===e.id&&t.sentAt),c=candidate=>candidate.jobseekerId
   ? n.jobseekerRecords.find(profile=>profile.id===candidate.jobseekerId)
   : n.jobseekerRecords.find(profile=>profile.name===candidate.name&&jobseekerCaseRecords(n,profile).includes(candidate)),l=z(t.role,`sendCandidates`,`C`)&&e.status!==`Closed`,u=e=>s.filter(t=>dN(t)===e).length;
 const eligibility = new Map(s.map(candidate => {
   const profile = candidate.matchProfile ?? c(candidate);
   const score = candidate.referralOrigin === 'candidate' ? null : myFutureJobsEligibilityScore(candidate, profile) ??
     (!profile?.cv && isMyFutureJobsSource(candidate.source) ? hN(e, candidate, profile) : null);
-  return [candidate.id, { source: profileReferralSource(candidate, profile, score), score, fits: score == null ? mN(e,candidate,candidate.matchProfile ? { ...profile, useRecordedDetails: true } : profile) : [] }];
+  return [candidate.id, { source: profileReferralSource(candidate, profile, score), tag: rec11MatchTag(candidate, profile, score), score, fits: score == null ? mN(e,candidate,candidate.matchProfile ? { ...profile, useRecordedDetails: true } : profile) : [] }];
 }));
-return(0,I.jsxs)(V,{id:`profiles`,title:`Profile Referral`,res:`sendCandidates`,actions:l&&(0,I.jsx)(`button`,{type:`button`,className:`btn btn--primary btn--sm`,disabled:e.status===`New`,onClick:()=>i(!0),children:`Add Referral`}),children:[(0,I.jsx)(`p`,{className:`muted small`,children:`Resumes sent to the employer for this job order: candidate, source, status, resume and proof of placement.`}),l&&e.status===`New`&&(0,I.jsx)(`p`,{className:`note note--warn`,children:`Record the employer contact first. Then you can send resumes for this job order.`}),(0,I.jsxs)(`div`,{className:`stats`,children:[(0,I.jsx)(U,{icon:`description`,label:`Profiles for this job order`,value:s.length,tone:`blue`,hint:`Resumes sent and recorded`}),(0,I.jsx)(U,{icon:`task_alt`,label:`Successful candidates`,value:u(`Successful`),tone:`green`,hint:`With proof of placement, if any`}),(0,I.jsx)(U,{icon:`schedule`,label:`In process`,value:u(`In process`),tone:`amber`,hint:`Waiting for a decision`})]}),(0,I.jsx)(za,{caption:`Resumes sent for this job order`,rows:s,rowKey:e=>e.id,empty:`No resume has been sent yet.`,columns:[{key:`name`,header:`Candidate`,value:e=>e.name,render:e=>(0,I.jsxs)(`span`,{className:`cell-2`,children:[(0,I.jsx)(`strong`,{children:e.name}),(0,I.jsx)(`span`,{className:`muted small`,children:F(e.sentAt)})]})},{key:`edu`,header:`Education / experience`,value:e=>e.education,render:t=>(0,I.jsxs)(`span`,{className:`cell-2`,children:[(0,I.jsx)(`span`,{children:t.education}),(0,I.jsx)(`span`,{className:`muted small`,children:aN(e,t,t.matchProfile ? { ...t.matchProfile, useRecordedDetails: true } : c(t)).experience})]})},{key:`salary`,header:`Expected salary`,type:`number`,value:t=>Number(aN(e,t,t.matchProfile ? { ...t.matchProfile, useRecordedDetails: true } : c(t)).salary)||0,render:t=>{
+return(0,I.jsxs)(V,{id:`profiles`,title:`Profile Referral`,res:`sendCandidates`,actions:l&&(0,I.jsx)(`button`,{type:`button`,className:`btn btn--primary btn--sm`,disabled:e.status===`New`,onClick:()=>i(!0),children:`Add Referral`}),children:[(0,I.jsx)(`p`,{className:`muted small`,children:`Resumes sent to the employer for this job order: candidate, source, status, resume and proof of placement.`}),l&&e.status===`New`&&(0,I.jsx)(`p`,{className:`note note--warn`,children:`Record the employer contact first. Then you can send resumes for this job order.`}),(0,I.jsxs)(`div`,{className:`stats`,children:[(0,I.jsx)(U,{icon:`description`,label:`Profiles for this job order`,value:s.length,tone:`blue`,hint:`Resumes sent and recorded`}),(0,I.jsx)(U,{icon:`task_alt`,label:`Successful candidates`,value:u(`Successful`),tone:`green`,hint:`With proof of placement, if any`}),(0,I.jsx)(U,{icon:`schedule`,label:`In process`,value:u(`In process`),tone:`amber`,hint:`Waiting for a decision`})]}),(0,I.jsx)(za,{caption:`Resumes sent for this job order`,rows:s,rowKey:e=>e.id,empty:`No resume has been sent yet.`,columns:[{key:`name`,header:`Candidate`,value:e=>e.name,render:candidate=>{
+  const {label,tone}=eligibility.get(candidate.id).tag;
+  return I.jsxs('span',{className:'cell-2',children:[
+    I.jsx('strong',{children:candidate.name}),
+    I.jsx('span',{className:'muted small',children:F(candidate.sentAt)}),
+    I.jsx(B,{tone,children:label}),
+  ]});
+}},{key:`edu`,header:`Education / experience`,value:e=>e.education,render:t=>(0,I.jsxs)(`span`,{className:`cell-2`,children:[(0,I.jsx)(`span`,{children:t.education}),(0,I.jsx)(`span`,{className:`muted small`,children:aN(e,t,t.matchProfile ? { ...t.matchProfile, useRecordedDetails: true } : c(t)).experience})]})},{key:`salary`,header:`Expected salary`,type:`number`,value:t=>Number(aN(e,t,t.matchProfile ? { ...t.matchProfile, useRecordedDetails: true } : c(t)).salary)||0,render:t=>{
   const salary=Number(aN(e,t,t.matchProfile ? { ...t.matchProfile, useRecordedDetails: true } : c(t)).salary);
   return I.jsx(`span`,{className:`nowrap`,children:salary>0?or(salary):`—`});
 }},{key:`source`,header:`Source`,value:candidate=>eligibility.get(candidate.id).source??``,render:candidate=>{
