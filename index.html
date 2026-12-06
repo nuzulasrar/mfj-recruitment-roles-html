@@ -8991,30 +8991,42 @@ function listReferralEntries(db, officer, job, kind) {
   });
 }
 
+function referralEducation(entry) {
+  return entry.profile?.education?.trim() || entry.person?.education?.trim() || '';
+}
+
 function AddProfileReferral({ c: job, onClose }) {
   const officer = R();
   const { db, mutate } = L();
   const [kind, setKind] = v.useState('mfj');
   const [search, setSearch] = v.useState('');
+  const [education, setEducation] = v.useState('');
   const [match, setMatch] = v.useState('');
   const [count, setCount] = v.useState('');
   const [source, setSource] = v.useState('');
   const [selected, setSelected] = v.useState(new Set());
   const [history, setHistory] = v.useState(null);
   const entries = v.useMemo(() => listReferralEntries(db, officer, job, kind), [db, officer, job, kind]);
+  const educationOptions = new Map();
+  for (const entry of entries) {
+    const label = referralEducation(entry);
+    if (label && !educationOptions.has(label.toLowerCase())) educationOptions.set(label.toLowerCase(), label);
+  }
+  const sortedEducationOptions = [...educationOptions].sort((a, b) => a[1].localeCompare(b[1]));
   const searchTerms = search.toLowerCase().trim().split(/\s+/).filter(Boolean);
   const rows = entries.filter(entry => {
-    const text = [entry.person.name, entry.person.id, entry.profile.education, entry.profile.summary,
+    const text = [entry.person.name, entry.person.id, referralEducation(entry), entry.profile.summary,
       entry.profile.experience, entry.profile.preferredPosition1, entry.source].join(' ').toLowerCase();
     const exactMatch = kind === 'mfj' ? referralScoreBand(entry.score) : entry.fits.every(fit => fit === true) ? 'All criteria met' : 'Review needed';
     return searchTerms.every(term => text.includes(term)) && (!match || match === exactMatch) &&
       (!count || (count === '2+' ? entry.history.length >= 2 : entry.history.length === Number(count))) &&
-      (!source || source === entry.source);
+      (!source || source === entry.source) && (!education || referralEducation(entry).toLowerCase() === education);
   });
   const picked = entries.filter(entry => selected.has(entry.key));
 
   function resetFilters() {
     setSearch('');
+    setEducation('');
     setMatch('');
     setCount('');
     setSource('');
@@ -9054,6 +9066,7 @@ function AddProfileReferral({ c: job, onClose }) {
             type: 'search', value: search, placeholder: 'Name, skill or keyword', 'data-autofocus': true,
             onChange: event => setSearch(event.target.value),
           }) }),
+          workflowSelect('Education', education, setEducation, sortedEducationOptions, 'All'),
           workflowSelect(kind === 'mfj' ? 'Score Band' : 'Matching Criteria', match, setMatch,
             kind === 'mfj' ? referralScoreBands : ['All criteria met', 'Review needed'], 'All'),
           workflowSelect('Referral Count', count, setCount, ['0', '1', '2+'], 'All'),
@@ -9072,7 +9085,7 @@ function AddProfileReferral({ c: job, onClose }) {
                 render: entry => I.jsxs('span', { className: 'cell-2', children: [
                   I.jsx('strong', { children: entry.person.name }),
                   I.jsx('span', { className: 'muted small', children: [entry.kind === 'special' && entry.person.id,
-                    entry.profile.education, entry.profile.experience].filter(Boolean).join(' · ') }),
+                    referralEducation(entry), entry.profile.experience].filter(Boolean).join(' · ') }),
                 ] }) },
               { key: 'match', header: 'Profile Match', type: 'number',
                 value: entry => entry.score ?? entry.fits.filter(Boolean).length * 25,
