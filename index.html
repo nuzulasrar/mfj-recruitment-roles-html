@@ -7576,7 +7576,12 @@ const [cvMessage, setCVMessage] = v.useState('');
 v.useEffect(() => () => activeUpload.current?.abort(), []);
 const [savingCandidate, setSavingCandidate] = v.useState(false);
 const busy = checkingCV || savingCandidate;
-const previewCV = attachment ? { file: attachment.file, name: attachment.file.name } : e?.cv && { savedKey: e.cv.key, name: e.cv.name };
+const previewCV = attachment ? { file: attachment.file, name: attachment.file.name }
+  : e?.cv ? { savedKey: e.cv.key, name: e.cv.name }
+  : e?.id === 'C-101' && e.name === 'Nur Aina binti Hassan' ? {
+      file: rec13DemoCvBlob ??= new Blob([Uint8Array.from(atob(rec13DemoCvPdf), value => value.charCodeAt(0))], { type: 'application/pdf' }),
+      name: 'C-101 Sample CV.pdf', note: 'Sample CV for the demo. No CV was uploaded for this candidate.',
+    } : null;
 const savedSummary = e?.summarySource !== 'profile' ? e?.summary?.trim() : '';
 const summary = attachment?.isMock ? mockCandidateSummary : savedSummary || demoCandidateProfileSummary(o);
 const summarySource = attachment?.isMock ? 'cv' : savedSummary ? e.summarySource : 'profile';
