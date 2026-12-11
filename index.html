@@ -31,7 +31,15 @@
 .fw-save-error{margin:0;color:#b42318;font-size:.875rem}
 .btn.fw-link,.btn.fw-link:hover{border:0;background:transparent;box-shadow:none;padding-inline:.2rem;text-decoration:underline}
 .btn.fw-link:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+.expat-details .details{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}
+.expat-details .details dd{overflow-wrap:anywhere}
+.expat-details.expat-recommendation .details{grid-template-columns:minmax(0,1fr) minmax(0,3fr)}
+.expat-remarks{white-space:pre-wrap}
+.expat-details .expat-position input[type="number"]{inline-size:min(8rem,100%)}
+.expat-score-input{inline-size:min(100%,8rem)}
+.expat-assessment-total{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-block:.65rem .85rem;padding:.55rem .7rem;border-radius:.35rem;background:var(--blue-soft,#eaf3fe);color:var(--blue-text,#244e82)}
 @media(max-width:850px){.fw-meta{grid-template-columns:1fr}}
+@media(max-width:660px){.expat-details.expat-recommendation .details{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.fw-field{grid-template-columns:1fr;gap:.25rem}}
 
 .papd-workforce{display:grid;grid-template-columns:minmax(8.5rem,10rem) minmax(0,1fr) minmax(12rem,19rem);gap:.65rem;align-items:center;border-top:1px solid var(--border);padding-top:.85rem;margin-top:.9rem}
@@ -6287,7 +6295,38 @@ function seedFwRecommendationDemo(db) {
   const recommendation = seedFwWorkflowDemo(db);
   const wong = seedFwWorkflowDemo(db,'p4');
   const halimah = seedFwWorkflowDemo(db,'p5');
-  return recommendation || wong || halimah;
+  const updatedHalimah = updateFwDemoRecommendation(db);
+  return recommendation || wong || halimah || updatedHalimah;
+}
+function updateFwDemoRecommendation(db) {
+  const pc=db.papdCases?.find(item=>item.demoFixture&&item.id==='PAPD-DEMO-BAT-P5'&&item.caseId==='RC-DEMO-BAT-PAPD-P5');
+  const recommendation=pc?.recommendation;
+  if(recommendation?.number!==78||recommendation.at!=='2026-12-10T09:00:00'||
+      recommendation.comments!=='Demo: recommend the 78 positions not filled locally.') return false;
+  Object.assign(recommendation,{
+    status:'Recommended with fewer posts',number:5,comments:'Demo: recommend 5 of the positions not filled locally.'
+  });
+  return true;
+}
+function restoreFwChecklistApproval(db) {
+  let restored=false;
+  for(const pc of db.papdCases) {
+    const verification=pc.advertisingVerification;
+    if(pc.hiringType!=='Foreign worker'||verification?.status!==''||!verification.at) continue;
+    const history=pc.history??[];
+    const savedPending=history.some(entry=>entry.at===verification.at&&entry.action==='Advertising verification: Approval pending');
+    if(!savedPending) continue;
+    const decisions=['Approved','Returned','Rejected'].map(status=>'Advertising verification: '+status);
+    const previousDecision=history.slice().reverse().find(entry=>decisions.includes(entry.action));
+    const seededApproval=pc.demoFixture&&['PAPD-DEMO-BAT-P4','PAPD-DEMO-BAT-P5'].includes(pc.id);
+    if(previousDecision?previousDecision.action!=='Advertising verification: Approved':!seededApproval) continue;
+
+    // Earlier builds cleared a saved approval when an individual check was changed to Invalid.
+    verification.status='Approved';
+    history.push({at:new Date().toISOString(),by:'System',action:'Restored the previously selected advertising verification approval.'});
+    restored=true;
+  }
+  return restored;
 }
 function seedFwWorkflowDemo(db, certifierId) {
   const suffix=certifierId?'-'+certifierId.toUpperCase():'';
@@ -6325,7 +6364,9 @@ function seedFwWorkflowDemo(db, certifierId) {
       checks:Object.fromEntries(['date','link','title','form','vacancies','applicants','interviewed','successful'].map(key=>[key,'Valid'])),
       at:recommendedAt,by:officer.name
     });
-    recommendation={status:'Recommended',number:78,comments:'Demo: recommend the 78 positions not filled locally.',
+    const number=certifierId==='p5'?5:78;
+    recommendation={status:number===78?'Recommended':'Recommended with fewer posts',number,
+      comments:number===78?'Demo: recommend the 78 positions not filled locally.':'Demo: recommend 5 of the positions not filled locally.',
       by:officer.name,officerId:officer.id,date:'2026-12-10',at:recommendedAt};
     stages.push({stage:'Recommended',at:recommendedAt,officer:certifier.name});
     history.push({at:recommendedAt,by:officer.name,action:'Demo recommendation sent to '+certifier.name+' for endorsement.'});
@@ -6340,29 +6381,148 @@ function seedFwWorkflowDemo(db, certifierId) {
   });
   return true;
 }
-function ui(){
+function readSavedDemoDatabase() {
   try {
-    const saved = localStorage.getItem(ci);
-    if (saved) {
-      const db = JSON.parse(saved);
-      const corrected = db && rec04CorrectForkliftDemo(db);
-      const demoAdded = db && seedRec07HorDemo(db);
-      const extraAdded = db && seedExtraStateDemo(db);
-      const mfjDemoAdded = db && seedSpecialReferralMfjDemo(db);
-      const fwDemoAdded = db && seedFwRecommendationDemo(db);
-      if (corrected || demoAdded || extraAdded || mfjDemoAdded || fwDemoAdded) {
-        try { localStorage.setItem(ci,JSON.stringify(db)); } catch {}
-      }
-      return db;
-    }
+    const saved=JSON.parse(localStorage.getItem(ci));
+    if(Array.isArray(saved?.cases)&&Array.isArray(saved.papdCases)) return saved;
   } catch {}
-  const db = $r();
+  return null;
+}
+function seedExpatReviewDemo(db) {
+  const id=expatDemoCaseId, caseId='RC-DEMO-EXPAT', formId='HOR-DEMO-EXPAT';
+  if(!Array.isArray(db.forms)) return false;
+  const officer=db.papdOfficers?.find(item=>item.id==='p2'&&item.title==='Recommending Officer');
+  if(!officer) return false;
+
+  const now=new Date(), at=now.toISOString();
+  const language='Mandarin', governmentProject=true, number=8;
+  let record=db.papdCases.find(item=>item.id===id);
+  const job=db.cases.find(item=>item.id===caseId);
+  if(record) {
+    if(!record.demoFixture||!job?.demoFixture||record.caseId!==caseId||record.formId!==formId||
+        record.hiringType!=='Expatriate'||record.stage!=='Assigned'||record.recommendingOfficerId!==officer.id||
+        record.exemption?.exempt||record.expatAssessment||record.recommendation||record.endorsementReview||
+        record.decision||record.letter||record.postsAsked!==number||fwPositionLimit(record,job)<number) return false;
+  } else {
+    const employer=db.employers?.find(item=>item.id==='e3');
+    if(!employer||job||db.forms.some(item=>item.id===formId)) return false;
+
+    const dateBefore=days=>new Date(now.getTime()-days*86400000).toISOString().slice(0,10);
+    const jobTitle='Demo: Expatriate Manufacturing Process Engineer';
+    const history=[{at,by:'System',action:'Created a demo case for expatriate assessment and endorsement review.'}];
+    db.cases.unshift({id:caseId,vacancyId:'VAC-DEMO-EXPAT',title:jobTitle,demoFixture:true,employerId:employer.id,
+      officerId:'o3',category:'PAPD',hiringType:'Expatriate',salary:12000,jobState:employer.state,msic:'26100',group:'RS',
+      method:'Demo assignment',assignedAt:at,status:'Sent to PAPD',postsRequested:10,postsFilledLocally:2,
+      advertStart:dateBefore(21),advertEnd:dateBefore(1),sktPeriod:at.slice(0,4),languages:[language],governmentProject,
+      qualification:'Degree',experienceYears:5,skills:['Process engineering'],history:[...history]});
+    db.forms.push({id:formId,caseId,formType:'HOR',decision:'Endorsed',submittedAt:at,endorsedAt:at,
+      endorsedBy:'Recruitment Officer (demo)',unfilledPosts:number,justification:'Demo: 2 of 10 positions filled locally.',
+      checklist:{proof:true,criteria:true,complete:true}});
+    record={id,caseId,formId,demoFixture:true,hiringType:'Expatriate',jobTitle,postsAsked:number,
+      employerAddress:employer.address,employerContact:employer.contact,languages:[language],governmentProject,
+      exemption:{exempt:false},receivedAt:at,stage:'Assigned',recommendingOfficerId:officer.id,
+      stages:[{stage:'Received',at,officer:'System'},{stage:'Assigned',at,officer:officer.name}],corrections:[],history:[...history]};
+    db.papdCases.unshift(record);
+  }
+
+  const scores={...expatDemoScores};
+  const assessment=expatAssessmentFromScores(scores);
+  const certifier=fwCertifier(db,record,{papdOfficerId:officer.id});
+  record.expatAssessment={language,governmentProject,scores,...assessment,by:officer.name,at};
+  record.recommendation={status:'Recommended',number,comments:'The application meets the assessment requirements.',
+    by:officer.name,officerId:officer.id,date:ar(at).slice(0,10),at};
+  record.endorsementReview={status:'Supported',number,by:officer.name,at};
+  record.certifyingOfficerId=certifier?.id;
+  record.stage='Recommended';
+  record.stages.push({stage:'Recommended',at,officer:certifier?.name??officer.name});
+  record.history.push({at,by:'System',action:'Added a sample assessment, recommendation, and endorsement for PAPD Admin review.'});
+  return true;
+}
+function newDemoDatabase() {
+  const db=$r();
   seedRec07HorDemo(db);
   seedExtraStateDemo(db);
   seedSpecialReferralMfjDemo(db);
   seedFwRecommendationDemo(db);
+  seedExpatReviewDemo(db);
   return db;
-}var di=(0,v.createContext)(null);function fi({children:e}){let[t,n]=(0,v.useState)(ui),[r,i]=(0,v.useState)(()=>{let e=sessionStorage.getItem(li);return oi.find(t=>t.id===e)??null}),a=(0,v.useCallback)(e=>{let t=oi.find(t=>t.id===e)??null;t&&sessionStorage.setItem(li,t.id),i(t)},[]),o=(0,v.useCallback)(()=>{sessionStorage.removeItem(li),i(null)},[]),s=(0,v.useCallback)((e,t,i,a)=>{n(n=>{let o=structuredClone(n);return a(o),o.audit.unshift({id:crypto.randomUUID(),dept:r?.dept??`recruitment`,at:new Date().toISOString(),user:r?.name??`System`,role:r?.roleLabel??`System`,action:e,record:t,state:i}),localStorage.setItem(ci,JSON.stringify(o)),o})},[r]),c=(0,v.useCallback)(()=>{localStorage.removeItem(ci),n(ui())},[]),l=(0,v.useMemo)(()=>({db:t,user:r,login:a,logout:o,mutate:s,reset:c}),[t,r,a,o,s,c]);return(0,I.jsx)(di.Provider,{value:l,children:e})}function L(){let e=(0,v.useContext)(di);if(!e)throw Error(`useStore must be used inside StoreProvider`);return e}function R(){let{user:e}=L();if(!e)throw Error(`No user signed in`);return e}var pi={case:{label:`Case details and assignment`,srs:`SRS-RC-001 / 002`,data:`Case reference, vacancy, category, hiring type, salary, job location, officer group, assigned officer, method, status`},timeline:{label:`Case timeline, ageing and SLA`,srs:`SRS-RC-003`,data:`Timeline start, first / final profile sent dates, ageing, past-SLA flag`},employerContact:{label:`Employer contact record`,srs:`SRS-RC-004`,data:`Records that the employer was contacted (New → In progress)`},candidate:{label:`Candidate list`,srs:`SRS-RC-004`,data:`IC number, name, phone, email, OKU, education, source, profile complete, interview status`},sendCandidates:{label:`Send candidates to employer`,srs:`SRS-RC-004`,data:`Date sent to employer, first / final profile sent dates`},talent:{label:`Jobseeker records`,srs:`SRS-RC-005 · Report Card V2.5`,data:`Name, category (new, existing, OB – LOE), education, source, state, expected salary, profile summary, status, OB intervention`},interview:{label:`Interview schedule`,srs:`SRS-RC-006`,data:`Interview date and time, mode, candidates`},interviewProof:{label:`Interview proof`,srs:`SRS-RC-006`,data:`Proof file (PDF or image, up to 5MB)`},interviewResult:{label:`Interview results`,srs:`SRS-RC-006`,data:`Hired or rejected per candidate, result entered by, reminder date`},eligibility:{label:`HOR / BAT eligibility`,srs:`SRS-RC-007`,data:`Advert dates, days advertised, posts, interview proof present, form window`},horbat:{label:`HOR / BAT form`,srs:`SRS-RC-008`,data:`Form reference, type, unfilled posts, justification, status`},horbatChecklist:{label:`Endorsement checklist`,srs:`SRS-RC-008`,data:`Interview with proof, candidates met criteria, form complete`},horbatDecision:{label:`Endorsement decision`,srs:`SRS-RC-008`,data:`Endorsed or returned, return reason, endorsed by and date`},vacancyCancel:{label:`Vacancy status (cancel)`,srs:`SRS-RC-009`,data:`Cancel own vacancy only`},closure:{label:`Case closure`,srs:`SRS-RC-009`,data:`Closing reason, closing date, posts filled locally`},target:{label:`Officer target (SKT)`,srs:`SRS-RC-009`,data:`SKT period, officer grade, closed cases counted`},reassignmentRecord:{label:`Reassignment record`,srs:`SRS-RC-010`,data:`From officer, to officer or state, reason, reassigned by and date`},caseAssignment:{label:`Case assignment (reassign)`,srs:`SRS-RC-010`,data:`Assigned officer or state, mandatory reason`},papdIntake:{label:`PAPD reference and exemption result`,srs:`SRS-PD-001`,data:`PAPD reference, exempt or not exempt with the rule applied, next-step notice`},papdCase:{label:`PAPD case`,srs:`SRS-PD-001`,data:`PAPD reference, date received, recruitment case, hiring type, job title, posts asked, employer details, language requirement, interview details`},papdAssignment:{label:`Assigned Recommending Officer`,srs:`SRS-PD-001 / 002`,data:`Recommending Officer assigned by round robin, or by the admin officer`},papdBasket:{label:`Admin work basket`,srs:`SRS-PD-002`,data:`PAPD reference, hiring type, posts asked, current stage, working days in stage`},formCorrection:{label:`Employer form information`,srs:`SRS-PD-002`,data:`Job title, posts asked, language requirement, employer address and contact`},correctionHistory:{label:`Correction history`,srs:`SRS-PD-002`,data:`Corrected field, old and new value, corrected by and date`},papdOfficer:{label:`PAPD officer list`,srs:`SRS-PD-002`,data:`Officer name, title, area, leave from and to`},officerWorkload:{label:`Officer current workload`,srs:`SRS-PD-002`,data:`Open cases held by each officer`},score:{label:`Score data and total score`,srs:`SRS-PD-003`,data:`Salary, qualification, experience, skills, company job losses (LOE), contribution status, interview done, total score`},recommendation:{label:`Recommendation`,srs:`SRS-PD-003`,data:`Number recommended, recommendation status, comments, recommended by and date`},certification:{label:`Certification decision`,srs:`SRS-PD-003`,data:`Supported or not supported, decision comments, certified by and date`},letter:{label:`Decision letter`,srs:`SRS-PD-004`,data:`Letter reference, letter type, number approved, QR code, letter date`},papdResult:{label:`PAPD result on the vacancy`,srs:`SRS-PD-004`,data:`Decision, number approved and letter returned to the vacancy`},handoff:{label:`Hand-off to external system`,srs:`SRS-PD-004`,data:`Target (XpatGateway, FWCMS or none) and status (sent, accepted, failed)`},stageRecord:{label:`Stage records`,srs:`SRS-PD-005`,data:`Stage, stage date, working days in stage, officer`},papdReport:{label:`Monthly PAPD reports`,srs:`SRS-PD-005`,data:`Report month, cases received and decided, working days per stage and officer, late cases`},report:{label:`Recruitment reports`,srs:`Report Card V2.5`,data:`Job orders and placements by state, status, source and occupation; state achievement; officer KPI by annual work target (SKT); MySTEP summary`},referral:{label:`Special referral (Rujukan Khas)`,srs:`Report Card V2.5`,data:`Name, IC number, contact, date received, category, urgency, assigned RS officer, employment status`},referralProfile:{label:`Special referral profiling`,srs:`Report Card V2.5`,data:`Background, education, salary, preferred positions and location, availability, officer remarks`},referralIntervention:{label:`Special referral interventions`,srs:`Report Card V2.5`,data:`Employer, position, linked case, date CV sent, status and follow-ups`},referralRtw:{label:`Return to work (RTW)`,srs:`Report Card V2.5`,data:`Start date, employer, position, salary, location, evidence`},referralClosure:{label:`Special referral closure`,srs:`Report Card V2.5`,data:`Closure reason, justification, proposed by, approval or return note`},inspection:{label:`ES inspection report (Naziran ES)`,srs:`Report Card V2.5`,data:`Title, unit, category, subcategory, description, evidence files, reference links, reporter contact details`},inspectionAction:{label:`Inspection action status`,srs:`Report Card V2.5`,data:`Status, action note, Naziran ES officer and date`},settings:{label:`Recruitment settings`,srs:`SRS-GN-001`,data:`RE / RS limit, SLA durations, state rules, working calendar, interview and HOR / BAT rules`},papdSettings:{label:`PAPD settings`,srs:`SRS-GN-001`,data:`Exemption rules, score criteria and weights, letter templates, review target`},changeLog:{label:`Settings change log`,srs:`SRS-GN-001`,data:`Changed by and date, earlier and new value`},audit:{label:`Audit trail`,srs:`Section 3.7`,data:`Who did what, on which record, and when`}},mi={interview:`R`,interviewProof:`R`,interviewResult:`R`,horbat:`R`,horbatChecklist:`R`,horbatDecision:`R`},hi={employer:{candidate:`R`,interview:`CRU`,interviewResult:`CRU`,eligibility:`R`,horbat:`R`,horbatDecision:`R`,vacancyCancel:`U`,papdIntake:`R`,letter:`R`},officer:{case:`CRU`,timeline:`RU`,employerContact:`CU`,candidate:`CRU`,sendCandidates:`C`,talent:`CRU`,interview:`R`,interviewProof:`RU`,interviewResult:`RU`,eligibility:`R`,horbat:`R`,horbatChecklist:`RU`,horbatDecision:`RU`,closure:`RU`,target:`R`,reassignmentRecord:`R`,papdIntake:`R`,papdResult:`R`,report:`R`,referral:`R`,referralProfile:`RU`,referralIntervention:`CRU`,referralRtw:`RU`,referralClosure:`CR`,inspection:`CR`,inspectionAction:`R`},supervisor:{case:`CRU`,timeline:`RU`,employerContact:`CU`,candidate:`CRU`,sendCandidates:`CR`,talent:`CRU`,interview:`R`,interviewProof:`RU`,interviewResult:`RU`,eligibility:`R`,horbat:`R`,horbatChecklist:`RU`,horbatDecision:`RU`,closure:`RU`,target:`R`,reassignmentRecord:`R`,caseAssignment:`RU`,audit:`R`,papdIntake:`R`,papdResult:`R`,report:`R`,referral:`CRU`,referralProfile:`RU`,referralIntervention:`CRU`,referralRtw:`RU`,referralClosure:`CRU`,inspection:`CR`,inspectionAction:`RU`},sysadmin:{settings:`CRU`,changeLog:`R`,audit:`R`},papdAdmin:{papdIntake:`R`,papdCase:`R`,papdAssignment:`RU`,papdBasket:`R`,formCorrection:`RU`,correctionHistory:`R`,papdOfficer:`RU`,officerWorkload:`R`,score:`R`,recommendation:`R`,certification:`R`,letter:`R`,handoff:`R`,stageRecord:`R`,papdReport:`R`,audit:`R`,...mi},recommending:{papdIntake:`R`,papdCase:`R`,score:`R`,recommendation:`RU`,letter:`R`,handoff:`R`,stageRecord:`R`,...mi},certifying:{papdCase:`R`,score:`R`,recommendation:`R`,certification:`RU`,letter:`R`,handoff:`R`,stageRecord:`R`,...mi},sysadminPapd:{papdSettings:`CRU`,changeLog:`R`,audit:`R`}},gi={employer:{candidate:`Own vacancies only. Never sees the candidate category; IC number and contact details are masked.`,interview:`Own vacancies. Date, time and mode are mandatory.`,vacancyCancel:`Own vacancy, to cancel it only.`,papdIntake:`Own case only: the exemption result and next-step notice.`,letter:`Own case only. Can download the letter.`},officer:{case:`Cases assigned to them only.`,interviewProof:`Uploads proof when the employer interviewed alone.`,interviewResult:`Records results on the employer’s behalf only after the reminder.`,horbatChecklist:`Handling officer only.`,horbatDecision:`Handling officer only. Endorse stays disabled until the minimum interview proof exists. Endorsing starts the PAPD intake.`,reassignmentRecord:`After a case is moved away, the officer can no longer open it.`,papdIntake:`For their recruitment case.`,papdResult:`Returned to the vacancy after the letter is issued, so the case can be closed.`,report:`Own figures only; no state table.`,referral:`RS officers only, for referrals assigned to them. RE officers have no access.`,referralIntervention:`RS officers only. One CV sent to one employer is one intervention; a person can have many.`,referralClosure:`Proposes closure. Needs at least one intervention, and a complete RTW when the reason is employment.`,inspection:`Reports they raised.`},supervisor:{case:`All cases in their state; HQ sees all states.`,talent:`Can add, view and edit jobseeker records, and send a jobseeker to a case from here. The SRS matrix gives supervisors read access only, and its Data Access Rules say these records are for recruitment officers only – to be confirmed.`,caseAssignment:`Reason is mandatory, up to 300 characters.`,report:`Their state only; HQ sees all states.`,referral:`Register and assign: HQ (national scope) only. A state supervisor reads the referrals of officers in their state.`,referralClosure:`Can propose a closure like an RS officer, and approves it or returns it for more action, with a note.`,employerContact:`Supervisors can act on any case in their scope, like the handling officer. The SRS matrix gives these actions to officers only – to be confirmed.`,inspection:`State: reports raised in their state. HQ: all reports.`,inspectionAction:`HQ only: acts as the Naziran ES officer and updates the action status.`},sysadmin:{settings:`Configure Recruitment permission. Web only. New values apply to new cases; cases in progress are not re-routed.`},papdAdmin:{papdCase:`All PAPD cases.`,papdAssignment:`Reassigns a case at the ‘to recommend’ stage to another Recommending Officer, guided by leave and workload.`,formCorrection:`Corrects wrong information; the system keeps the original and new value.`,correctionHistory:`Recorded by the system.`,officerWorkload:`Calculated by the system.`,stageRecord:`All PAPD cases, including late flags.`,papdReport:`Selects the report month.`},recommending:{papdCase:`Cases assigned to them, with the recruitment history.`,papdIntake:`Cases assigned to them.`,score:`Collected and calculated by the system; cases assigned to them.`,recommendation:`Number recommended cannot be more than the posts asked.`,stageRecord:`Own cases only.`},certifying:{papdCase:`Not listed for the Certifying Officer in SRS-PD-001; read access is assumed so the case can be reviewed – to be confirmed.`,score:`Cases at the stage ‘to certify’ in their work basket.`,certification:`Approve. Cannot certify a case they recommended.`,stageRecord:`Own cases only.`},sysadminPapd:{papdSettings:`Configure PAPD permission. Web only. Score weights must add up to 100%. Cases in progress are not re-scored.`,changeLog:`PAPD settings changes.`}};function _i(e,t){return hi[e][t]??``}function z(e,t,n){return _i(e,t).includes(n)}var vi=`mfj-recruitment-guide`,yi=new Set;function bi(){return localStorage.getItem(vi)!==`off`}function xi(e){yi.add(e);let t=t=>{t.key===vi&&e()};return window.addEventListener(`storage`,t),()=>{yi.delete(e),window.removeEventListener(`storage`,t)}}function Si(e){localStorage.setItem(vi,e?`on`:`off`),yi.forEach(e=>e())}function Ci(){return(0,v.useSyncExternalStore)(xi,bi)}function wi(){let e=Ci();return t=>e?t:t.replace(/\s*\(SRS-[^)]*\)/g,``)}function Ti({children:e}){return Ci()?(0,I.jsx)(I.Fragment,{children:e}):null}function Ei({code:e}){return Ci()?(0,I.jsxs)(I.Fragment,{children:[` (`,e,`)`]}):null}var Di=[`Open`,`In progress`,`Pending closure`,`Closed`,`Transferred`],Oi=[`Awaiting feedback`,`Shortlisted`,`Interview scheduled`,`Not shortlisted`,`Employer declined`,`Offered`,`Placed`,`Withdrawn`],ki=[`Normal`,`High`,`Critical`],Ai=[`Employment assistance`,`Retrenchment`,`Career assistance`],ji=[`Unemployed`,`Employed`,`Self-employed`,`Other`],Mi=[`Candidate secured employment`,`Candidate withdrew or declined`,`Transferred to another service`,`Unable to contact after intervention`,`Other (explain in the justification)`],Ni=[[`oku`,`OKU category`],[`state`,`State`],[`education`,`Education level`],[`studyField`,`Field of study`],[`epaDate`,`EPA date`,`date`],[`currentPosition`,`Current or last position`],[`jobLevel`,`Job level`],[`currentSalary`,`Current or last salary (RM)`,`number`],[`expectedSalary`,`Expected salary (RM)`,`number`],[`preferredPosition1`,`Preferred position 1`],[`industry1`,`Industry 1`],[`preferredPosition2`,`Preferred position 2`],[`industry2`,`Industry 2`],[`preferredLocation`,`Preferred work location`],[`availability`,`Availability or notice period`],[`referringOfficer`,`Referring ESO officer`]],Pi=[[`date`,`Start date`,`date`],[`employer`,`Confirmed employer`],[`position`,`Job position`],[`salary`,`Salary offered (RM)`,`number`],[`location`,`Work location`]];function Fi(e,t){return t.role===`officer`?e.officers.find(e=>e.id===t.officerId)?.group===`RS`?`officer`:`none`:t.role===`supervisor`?t.scope===`national`?`hq`:`state`:`none`}function Ii(e,t){switch(Fi(e,t)){case`officer`:return e.referrals.filter(e=>e.officerId===t.officerId);case`state`:{let n=new Set(e.officers.filter(e=>e.state===t.state).map(e=>e.id));return e.referrals.filter(e=>n.has(e.officerId))}case`hq`:return e.referrals;default:return[]}}function Li(e,t){let n=new Set(t.map(e=>e.id));return e.interventions.filter(e=>n.has(e.referralId))}function Ri(e,t,n){if(!n||[`Pending closure`,`Closed`,`Transferred`].includes(n.status))return!1;let r=Fi(e,t);return r===`officer`?n.officerId===t.officerId:r!==`none`&&Ii(e,t).some(e=>e.id===n.id)}function zi(e){return!!(e.rtw?.date&&e.rtw.employer&&e.rtw.position)}function Bi(e){let t=e.status===`Closed`&&e.closure?.decidedAt?new Date(e.closure.decidedAt):qn;return Math.max(0,Math.floor((t.getTime()-new Date(e.receivedAt).getTime())/864e5))}function Vi(e){return e.status===`Open`||e.status===`In progress`||e.status===`Pending closure`}function Hi(e,t){return{total:t.length,active:t.filter(Vi).length,interventions:Li(e,t).length,placed:t.filter(zi).length,pending:t.filter(e=>e.status===`Pending closure`).length,closed:t.filter(e=>e.status===`Closed`).length}}function Ui(){let e=new Date;return`${e.getFullYear()}-${String(e.getMonth()+1).padStart(2,`0`)}-${String(e.getDate()).padStart(2,`0`)}`}function Wi(e){return[`Placed`,`Closed`,`Offered`].includes(e)?`green`:[`Not shortlisted`,`Employer declined`,`Critical`].includes(e)?`red`:[`In progress`,`Pending closure`,`Awaiting feedback`,`High`].includes(e)?`amber`:[`Open`,`Shortlisted`,`Interview scheduled`].includes(e)?`blue`:`grey`}function Gi(e,t){let n=t.map(e=>e.map(e=>{let t=String(e??``);return/^[=+\-@\t\r]/.test(t)&&(t=`'${t}`),`"${t.replaceAll(`"`,`""`)}"`}).join(`,`)).join(`\r
+}
+function ui() {
+  const db=readSavedDemoDatabase();
+  if(db) {
+    try {
+      const corrected=rec04CorrectForkliftDemo(db);
+      const demoAdded=seedRec07HorDemo(db);
+      const extraAdded=seedExtraStateDemo(db);
+      const mfjDemoAdded=seedSpecialReferralMfjDemo(db);
+      const fwDemoAdded=seedFwRecommendationDemo(db);
+      const fwApprovalsRestored=restoreFwChecklistApproval(db);
+      const expatDemoAdded=seedExpatReviewDemo(db);
+      if(corrected||demoAdded||extraAdded||mfjDemoAdded||fwDemoAdded||fwApprovalsRestored||expatDemoAdded) {
+        try { localStorage.setItem(ci,JSON.stringify(db)); } catch {}
+      }
+      return db;
+    } catch {}
+  }
+  const fresh=newDemoDatabase();
+  try { localStorage.setItem(ci,JSON.stringify(fresh)); } catch {}
+  return fresh;
+}
+var di=v.createContext(null);
+function fi({ children }) {
+  const [db,setDb]=v.useState(ui);
+  const currentDb=v.useRef(db);
+  const [user,setUser]=v.useState(()=>{
+    const id=sessionStorage.getItem(li);
+    return oi.find(person=>person.id===id)??null;
+  });
+  const replaceDb=v.useCallback(next=>{
+    currentDb.current=next;
+    setDb(next);
+  },[]);
+  const loadSavedDb=v.useCallback(()=>{
+    const persisted=readSavedDemoDatabase();
+    if(persisted) replaceDb(persisted);
+  },[replaceDb]);
+  v.useEffect(()=>{
+    function onStorage(event) {
+      if(event.key===ci||event.key===null) loadSavedDb();
+    }
+    window.addEventListener('storage',onStorage);
+    window.addEventListener('focus',loadSavedDb);
+    return ()=>{
+      window.removeEventListener('storage',onStorage);
+      window.removeEventListener('focus',loadSavedDb);
+    };
+  },[loadSavedDb]);
+  const login=v.useCallback(id=>{
+    const person=oi.find(item=>item.id===id);
+    if(!person) return;
+    loadSavedDb();
+    sessionStorage.setItem(li,person.id);
+    setUser(person);
+  },[loadSavedDb]);
+  const logout=v.useCallback(()=>{
+    sessionStorage.removeItem(li);
+    setUser(null);
+  },[]);
+  const mutate=v.useCallback((action,record,state,change)=>{
+    const next=structuredClone(readSavedDemoDatabase()??currentDb.current);
+    change(next);
+    next.audit.unshift({id:crypto.randomUUID(),dept:user?.dept??'recruitment',at:new Date().toISOString(),
+      user:user?.name??'System',role:user?.roleLabel??'System',action,record,state});
+    localStorage.setItem(ci,JSON.stringify(next));
+    replaceDb(next);
+  },[user,replaceDb]);
+  const reset=v.useCallback(()=>{
+    const next=newDemoDatabase();
+    localStorage.setItem(ci,JSON.stringify(next));
+    replaceDb(next);
+  },[replaceDb]);
+  const store=v.useMemo(()=>({db,user,login,logout,mutate,reset}),[db,user,login,logout,mutate,reset]);
+  return I.jsx(di.Provider,{value:store,children});
+}
+function L(){let e=(0,v.useContext)(di);if(!e)throw Error(`useStore must be used inside StoreProvider`);return e}function R(){let{user:e}=L();if(!e)throw Error(`No user signed in`);return e}var pi={case:{label:`Case details and assignment`,srs:`SRS-RC-001 / 002`,data:`Case reference, vacancy, category, hiring type, salary, job location, officer group, assigned officer, method, status`},timeline:{label:`Case timeline, ageing and SLA`,srs:`SRS-RC-003`,data:`Timeline start, first / final profile sent dates, ageing, past-SLA flag`},employerContact:{label:`Employer contact record`,srs:`SRS-RC-004`,data:`Records that the employer was contacted (New → In progress)`},candidate:{label:`Candidate list`,srs:`SRS-RC-004`,data:`IC number, name, phone, email, OKU, education, source, profile complete, interview status`},sendCandidates:{label:`Send candidates to employer`,srs:`SRS-RC-004`,data:`Date sent to employer, first / final profile sent dates`},talent:{label:`Jobseeker records`,srs:`SRS-RC-005 · Report Card V2.5`,data:`Name, category (new, existing, OB – LOE), education, source, state, expected salary, profile summary, status, OB intervention`},interview:{label:`Interview schedule`,srs:`SRS-RC-006`,data:`Interview date and time, mode, candidates`},interviewProof:{label:`Interview proof`,srs:`SRS-RC-006`,data:`Proof file (PDF or image, up to 5MB)`},interviewResult:{label:`Interview results`,srs:`SRS-RC-006`,data:`Hired or rejected per candidate, result entered by, reminder date`},eligibility:{label:`HOR / BAT eligibility`,srs:`SRS-RC-007`,data:`Advert dates, days advertised, posts, interview proof present, form window`},horbat:{label:`HOR / BAT form`,srs:`SRS-RC-008`,data:`Form reference, type, unfilled posts, justification, status`},horbatChecklist:{label:`Endorsement checklist`,srs:`SRS-RC-008`,data:`Interview with proof, candidates met criteria, form complete`},horbatDecision:{label:`Endorsement decision`,srs:`SRS-RC-008`,data:`Endorsed or returned, return reason, endorsed by and date`},vacancyCancel:{label:`Vacancy status (cancel)`,srs:`SRS-RC-009`,data:`Cancel own vacancy only`},closure:{label:`Case closure`,srs:`SRS-RC-009`,data:`Closing reason, closing date, posts filled locally`},target:{label:`Officer target (SKT)`,srs:`SRS-RC-009`,data:`SKT period, officer grade, closed cases counted`},reassignmentRecord:{label:`Reassignment record`,srs:`SRS-RC-010`,data:`From officer, to officer or state, reason, reassigned by and date`},caseAssignment:{label:`Case assignment (reassign)`,srs:`SRS-RC-010`,data:`Assigned officer or state, mandatory reason`},papdIntake:{label:`PAPD reference and exemption result`,srs:`SRS-PD-001`,data:`PAPD reference, exempt or not exempt with the rule applied, next-step notice`},papdCase:{label:`PAPD case`,srs:`SRS-PD-001`,data:`PAPD reference, date received, recruitment case, hiring type, job title, posts asked, employer details, language requirement, interview details`},papdAssignment:{label:`Assigned Recommending Officer`,srs:`SRS-PD-001 / 002`,data:`Recommending Officer assigned by round robin, or by the admin officer`},papdBasket:{label:`Admin work basket`,srs:`SRS-PD-002`,data:`PAPD reference, hiring type, posts asked, current stage, working days in stage`},formCorrection:{label:`Employer form information`,srs:`SRS-PD-002`,data:`Job title, posts asked, language requirement, employer address and contact`},correctionHistory:{label:`Correction history`,srs:`SRS-PD-002`,data:`Corrected field, old and new value, corrected by and date`},papdOfficer:{label:`PAPD officer list`,srs:`SRS-PD-002`,data:`Officer name, title, area, leave from and to`},officerWorkload:{label:`Officer current workload`,srs:`SRS-PD-002`,data:`Open cases held by each officer`},score:{label:`Score data and total score`,srs:`SRS-PD-003`,data:`Salary, qualification, experience, skills, company job losses (LOE), contribution status, interview done, total score`},advertisingVerification:{label:`Advertising verification checklist`,srs:`SRS-PD-003`,data:`Checklist decisions, candidate counts and verification status`},expatAssessment:{label:`Expatriate assessment`,srs:`SRS-PD-003`,data:`Language, government project, weighted scores and calculated assessment result`},expatEndorsementReview:{label:`Expatriate endorsement review`,srs:`SRS-PD-003`,data:`Submitted decision and position count for PAPD Admin review`},recommendation:{label:`Recommendation`,srs:`SRS-PD-003`,data:`Number recommended, recommendation status, comments, recommended by and date`},fwEndorsementReview:{label:`Foreign Worker endorsement`,srs:`SRS-PD-003`,data:`The Recommending Officer’s submitted decision and position count for PAPD Admin review`},certification:{label:`Certification decision`,srs:`SRS-PD-003`,data:`Supported or not supported, decision comments, certified by and date`},letter:{label:`Decision letter`,srs:`SRS-PD-004`,data:`Letter reference, letter type, number approved, QR code, letter date`},papdResult:{label:`PAPD result on the vacancy`,srs:`SRS-PD-004`,data:`Decision, number approved and letter returned to the vacancy`},handoff:{label:`Hand-off to external system`,srs:`SRS-PD-004`,data:`Target (XpatGateway, FWCMS or none) and status (sent, accepted, failed)`},stageRecord:{label:`Stage records`,srs:`SRS-PD-005`,data:`Stage, stage date, working days in stage, officer`},papdReport:{label:`Monthly PAPD reports`,srs:`SRS-PD-005`,data:`Report month, cases received and decided, working days per stage and officer, late cases`},report:{label:`Recruitment reports`,srs:`Report Card V2.5`,data:`Job orders and placements by state, status, source and occupation; state achievement; officer KPI by annual work target (SKT); MySTEP summary`},referral:{label:`Special referral (Rujukan Khas)`,srs:`Report Card V2.5`,data:`Name, IC number, contact, date received, category, urgency, assigned RS officer, employment status`},referralProfile:{label:`Special referral profiling`,srs:`Report Card V2.5`,data:`Background, education, salary, preferred positions and location, availability, officer remarks`},referralIntervention:{label:`Special referral interventions`,srs:`Report Card V2.5`,data:`Employer, position, linked case, date CV sent, status and follow-ups`},referralRtw:{label:`Return to work (RTW)`,srs:`Report Card V2.5`,data:`Start date, employer, position, salary, location, evidence`},referralClosure:{label:`Special referral closure`,srs:`Report Card V2.5`,data:`Closure reason, justification, proposed by, approval or return note`},inspection:{label:`ES inspection report (Naziran ES)`,srs:`Report Card V2.5`,data:`Title, unit, category, subcategory, description, evidence files, reference links, reporter contact details`},inspectionAction:{label:`Inspection action status`,srs:`Report Card V2.5`,data:`Status, action note, Naziran ES officer and date`},settings:{label:`Recruitment settings`,srs:`SRS-GN-001`,data:`RE / RS limit, SLA durations, state rules, working calendar, interview and HOR / BAT rules`},papdSettings:{label:`PAPD settings`,srs:`SRS-GN-001`,data:`Exemption rules, score criteria and weights, letter templates, review target`},changeLog:{label:`Settings change log`,srs:`SRS-GN-001`,data:`Changed by and date, earlier and new value`},audit:{label:`Audit trail`,srs:`Section 3.7`,data:`Who did what, on which record, and when`}},mi={interview:`R`,interviewProof:`R`,interviewResult:`R`,horbat:`R`,horbatChecklist:`R`,horbatDecision:`R`},hi={employer:{candidate:`R`,interview:`CRU`,interviewResult:`CRU`,eligibility:`R`,horbat:`R`,horbatDecision:`R`,vacancyCancel:`U`,papdIntake:`R`,letter:`R`},officer:{case:`CRU`,timeline:`RU`,employerContact:`CU`,candidate:`CRU`,sendCandidates:`C`,talent:`CRU`,interview:`R`,interviewProof:`RU`,interviewResult:`RU`,eligibility:`R`,horbat:`R`,horbatChecklist:`RU`,horbatDecision:`RU`,closure:`RU`,target:`R`,reassignmentRecord:`R`,papdIntake:`R`,papdResult:`R`,report:`R`,referral:`R`,referralProfile:`RU`,referralIntervention:`CRU`,referralRtw:`RU`,referralClosure:`CR`,inspection:`CR`,inspectionAction:`R`},supervisor:{case:`CRU`,timeline:`RU`,employerContact:`CU`,candidate:`CRU`,sendCandidates:`CR`,talent:`CRU`,interview:`R`,interviewProof:`RU`,interviewResult:`RU`,eligibility:`R`,horbat:`R`,horbatChecklist:`RU`,horbatDecision:`RU`,closure:`RU`,target:`R`,reassignmentRecord:`R`,caseAssignment:`RU`,audit:`R`,papdIntake:`R`,papdResult:`R`,report:`R`,referral:`CRU`,referralProfile:`RU`,referralIntervention:`CRU`,referralRtw:`RU`,referralClosure:`CRU`,inspection:`CR`,inspectionAction:`RU`},sysadmin:{settings:`CRU`,changeLog:`R`,audit:`R`},papdAdmin:{papdIntake:`R`,papdCase:`R`,papdAssignment:`RU`,papdBasket:`R`,formCorrection:`RU`,correctionHistory:`R`,papdOfficer:`RU`,officerWorkload:`R`,score:`R`,expatAssessment:`R`,expatEndorsementReview:`R`,advertisingVerification:`R`,recommendation:`R`,fwEndorsementReview:`R`,certification:`R`,letter:`R`,handoff:`R`,stageRecord:`R`,papdReport:`R`,audit:`R`,...mi},recommending:{papdIntake:`R`,papdCase:`R`,score:`R`,expatAssessment:`RU`,expatEndorsementReview:`RU`,advertisingVerification:`RU`,recommendation:`RU`,fwEndorsementReview:`RU`,letter:`R`,handoff:`R`,stageRecord:`R`,...mi},certifying:{papdCase:`R`,score:`R`,advertisingVerification:`R`,recommendation:`R`,certification:`RU`,letter:`R`,handoff:`R`,stageRecord:`R`,...mi},sysadminPapd:{papdSettings:`CRU`,changeLog:`R`,audit:`R`}},gi={employer:{candidate:`Own vacancies only. Never sees the candidate category; IC number and contact details are masked.`,interview:`Own vacancies. Date, time and mode are mandatory.`,vacancyCancel:`Own vacancy, to cancel it only.`,papdIntake:`Own case only: the exemption result and next-step notice.`,letter:`Own case only. Can download the letter.`},officer:{case:`Cases assigned to them only.`,interviewProof:`Uploads proof when the employer interviewed alone.`,interviewResult:`Records results on the employer’s behalf only after the reminder.`,horbatChecklist:`Handling officer only.`,horbatDecision:`Handling officer only. Endorse stays disabled until the minimum interview proof exists. Endorsing starts the PAPD intake.`,reassignmentRecord:`After a case is moved away, the officer can no longer open it.`,papdIntake:`For their recruitment case.`,papdResult:`Returned to the vacancy after the letter is issued, so the case can be closed.`,report:`Own figures only; no state table.`,referral:`RS officers only, for referrals assigned to them. RE officers have no access.`,referralIntervention:`RS officers only. One CV sent to one employer is one intervention; a person can have many.`,referralClosure:`Proposes closure. Needs at least one intervention, and a complete RTW when the reason is employment.`,inspection:`Reports they raised.`},supervisor:{case:`All cases in their state; HQ sees all states.`,talent:`Can add, view and edit jobseeker records, and send a jobseeker to a case from here. The SRS matrix gives supervisors read access only, and its Data Access Rules say these records are for recruitment officers only – to be confirmed.`,caseAssignment:`Reason is mandatory, up to 300 characters.`,report:`Their state only; HQ sees all states.`,referral:`Register and assign: HQ (national scope) only. A state supervisor reads the referrals of officers in their state.`,referralClosure:`Can propose a closure like an RS officer, and approves it or returns it for more action, with a note.`,employerContact:`Supervisors can act on any case in their scope, like the handling officer. The SRS matrix gives these actions to officers only – to be confirmed.`,inspection:`State: reports raised in their state. HQ: all reports.`,inspectionAction:`HQ only: acts as the Naziran ES officer and updates the action status.`},sysadmin:{settings:`Configure Recruitment permission. Web only. New values apply to new cases; cases in progress are not re-routed.`},papdAdmin:{papdCase:`All PAPD cases.`,papdAssignment:`Reassigns a case at the ‘to recommend’ stage to another Recommending Officer, guided by leave and workload.`,formCorrection:`Corrects wrong information; the system keeps the original and new value.`,correctionHistory:`Recorded by the system.`,officerWorkload:`Calculated by the system.`,stageRecord:`All PAPD cases, including late flags.`,papdReport:`Selects the report month.`},recommending:{papdCase:`Cases assigned to them, with the recruitment history.`,papdIntake:`Cases assigned to them.`,score:`Collected and calculated by the system; cases assigned to them.`,advertisingVerification:`Save checklist changes on assigned Foreign Worker cases.`,recommendation:`Number recommended cannot be more than the posts asked.`,fwEndorsementReview:`Submit the endorsement for PAPD Admin to review.`,expatAssessment:`Save the expatriate indicators and scores with the recommendation.`,expatEndorsementReview:`Submit the expatriate endorsement for PAPD Admin review.`,stageRecord:`Own cases only.`},certifying:{papdCase:`Not listed for the Certifying Officer in SRS-PD-001; read access is assumed so the case can be reviewed – to be confirmed.`,score:`Cases at the stage ‘to certify’ in their work basket.`,certification:`Approve. Cannot certify a case they recommended.`,stageRecord:`Own cases only.`},sysadminPapd:{papdSettings:`Configure PAPD permission. Web only. Score weights must add up to 100%. Cases in progress are not re-scored.`,changeLog:`PAPD settings changes.`}};function _i(e,t){return hi[e][t]??``}function z(e,t,n){return _i(e,t).includes(n)}var vi=`mfj-recruitment-guide`,yi=new Set;function bi(){return localStorage.getItem(vi)!==`off`}function xi(e){yi.add(e);let t=t=>{t.key===vi&&e()};return window.addEventListener(`storage`,t),()=>{yi.delete(e),window.removeEventListener(`storage`,t)}}function Si(e){localStorage.setItem(vi,e?`on`:`off`),yi.forEach(e=>e())}function Ci(){return(0,v.useSyncExternalStore)(xi,bi)}function wi(){let e=Ci();return t=>e?t:t.replace(/\s*\(SRS-[^)]*\)/g,``)}function Ti({children:e}){return Ci()?(0,I.jsx)(I.Fragment,{children:e}):null}function Ei({code:e}){return Ci()?(0,I.jsxs)(I.Fragment,{children:[` (`,e,`)`]}):null}var Di=[`Open`,`In progress`,`Pending closure`,`Closed`,`Transferred`],Oi=[`Awaiting feedback`,`Shortlisted`,`Interview scheduled`,`Not shortlisted`,`Employer declined`,`Offered`,`Placed`,`Withdrawn`],ki=[`Normal`,`High`,`Critical`],Ai=[`Employment assistance`,`Retrenchment`,`Career assistance`],ji=[`Unemployed`,`Employed`,`Self-employed`,`Other`],Mi=[`Candidate secured employment`,`Candidate withdrew or declined`,`Transferred to another service`,`Unable to contact after intervention`,`Other (explain in the justification)`],Ni=[[`oku`,`OKU category`],[`state`,`State`],[`education`,`Education level`],[`studyField`,`Field of study`],[`epaDate`,`EPA date`,`date`],[`currentPosition`,`Current or last position`],[`jobLevel`,`Job level`],[`currentSalary`,`Current or last salary (RM)`,`number`],[`expectedSalary`,`Expected salary (RM)`,`number`],[`preferredPosition1`,`Preferred position 1`],[`industry1`,`Industry 1`],[`preferredPosition2`,`Preferred position 2`],[`industry2`,`Industry 2`],[`preferredLocation`,`Preferred work location`],[`availability`,`Availability or notice period`],[`referringOfficer`,`Referring ESO officer`]],Pi=[[`date`,`Start date`,`date`],[`employer`,`Confirmed employer`],[`position`,`Job position`],[`salary`,`Salary offered (RM)`,`number`],[`location`,`Work location`]];function Fi(e,t){return t.role===`officer`?e.officers.find(e=>e.id===t.officerId)?.group===`RS`?`officer`:`none`:t.role===`supervisor`?t.scope===`national`?`hq`:`state`:`none`}function Ii(e,t){switch(Fi(e,t)){case`officer`:return e.referrals.filter(e=>e.officerId===t.officerId);case`state`:{let n=new Set(e.officers.filter(e=>e.state===t.state).map(e=>e.id));return e.referrals.filter(e=>n.has(e.officerId))}case`hq`:return e.referrals;default:return[]}}function Li(e,t){let n=new Set(t.map(e=>e.id));return e.interventions.filter(e=>n.has(e.referralId))}function Ri(e,t,n){if(!n||[`Pending closure`,`Closed`,`Transferred`].includes(n.status))return!1;let r=Fi(e,t);return r===`officer`?n.officerId===t.officerId:r!==`none`&&Ii(e,t).some(e=>e.id===n.id)}function zi(e){return!!(e.rtw?.date&&e.rtw.employer&&e.rtw.position)}function Bi(e){let t=e.status===`Closed`&&e.closure?.decidedAt?new Date(e.closure.decidedAt):qn;return Math.max(0,Math.floor((t.getTime()-new Date(e.receivedAt).getTime())/864e5))}function Vi(e){return e.status===`Open`||e.status===`In progress`||e.status===`Pending closure`}function Hi(e,t){return{total:t.length,active:t.filter(Vi).length,interventions:Li(e,t).length,placed:t.filter(zi).length,pending:t.filter(e=>e.status===`Pending closure`).length,closed:t.filter(e=>e.status===`Closed`).length}}function Ui(){let e=new Date;return`${e.getFullYear()}-${String(e.getMonth()+1).padStart(2,`0`)}-${String(e.getDate()).padStart(2,`0`)}`}function Wi(e){return[`Placed`,`Closed`,`Offered`].includes(e)?`green`:[`Not shortlisted`,`Employer declined`,`Critical`].includes(e)?`red`:[`In progress`,`Pending closure`,`Awaiting feedback`,`High`].includes(e)?`amber`:[`Open`,`Shortlisted`,`Interview scheduled`].includes(e)?`blue`:`grey`}function Gi(e,t){let n=t.map(e=>e.map(e=>{let t=String(e??``);return/^[=+\-@\t\r]/.test(t)&&(t=`'${t}`),`"${t.replaceAll(`"`,`""`)}"`}).join(`,`)).join(`\r
 `),r=URL.createObjectURL(new Blob([`﻿`+n],{type:`text/csv;charset=utf-8`})),i=document.createElement(`a`);i.href=r,i.download=e,document.body.append(i),i.click(),i.remove(),setTimeout(()=>URL.revokeObjectURL(r),2e3)}function Ki({open:e,title:t,subtitle:n,onClose:r,children:i,footer:a,wide:o,closedBy:s=`closerequest`,className:extraClass=``}){let c=(0,v.useRef)(null),l=(0,v.useId)();return(0,v.useEffect)(()=>{let t=c.current;t&&(e&&!t.open&&(t.showModal(),t.querySelector(`[data-autofocus="true"]`)?.focus()),!e&&t.open&&t.close())},[e]),(0,v.useEffect)(()=>{let e=c.current;if(!e||s!==`any`||`closedBy`in HTMLDialogElement.prototype)return;let t=t=>{let n=e.getBoundingClientRect();return t.clientX<n.left||t.clientX>n.right||t.clientY<n.top||t.clientY>n.bottom},n=!1,r=e=>{n=t(e)},i=r=>{n&&t(r)&&e.close()};return e.addEventListener(`pointerdown`,r),e.addEventListener(`pointerup`,i),()=>{e.removeEventListener(`pointerdown`,r),e.removeEventListener(`pointerup`,i)}},[s]),(0,I.jsx)(`dialog`,{ref:c,className:(o===`xl`?`modal modal--xl`:o?`modal modal--wide`:`modal`)+(extraClass?` `+extraClass:``),"aria-labelledby":l,onClose:r,closedby:s,children:e&&(0,I.jsxs)(I.Fragment,{children:[(0,I.jsxs)(`header`,{className:`modal__head`,children:[(0,I.jsxs)(`div`,{children:[(0,I.jsx)(`h1`,{id:l,children:t}),n&&(0,I.jsx)(`p`,{className:`muted`,children:n})]}),(0,I.jsx)(`button`,{type:`button`,className:`icon-btn`,"aria-label":`Close`,onClick:()=>c.current?.close(),children:`✕`})]}),(0,I.jsx)(`div`,{className:`modal__body`,children:i}),a&&(0,I.jsx)(`footer`,{className:`modal__foot`,children:a})]})})}function qi({open:e,title:t,message:n,confirmLabel:r,danger:i,onConfirm:a,onClose:o}){return(0,I.jsx)(Ki,{open:e,title:t,onClose:o,footer:(0,I.jsxs)(I.Fragment,{children:[(0,I.jsx)(`button`,{type:`button`,className:`btn btn--ghost`,"data-autofocus":!0,onClick:o,children:`Cancel`}),(0,I.jsx)(`button`,{type:`button`,className:i?`btn btn--danger`:`btn btn--primary`,onClick:()=>{a(),o()},children:r})]}),children:(0,I.jsx)(`div`,{className:`confirm-msg`,children:n})})}function Ji(){let e=R(),{db:t}=L(),n=ht(),[r,i]=(0,v.useState)(!1),a=nr(t,e).filter(e=>Qn(e,t.settings));return(0,I.jsxs)(I.Fragment,{children:[(0,I.jsxs)(`button`,{type:`button`,className:`bell bell--button`,"aria-label":`Reminders: ${a.length} cases past SLA`,onClick:()=>i(!0),children:[(0,I.jsx)(`svg`,{viewBox:`0 0 24 24`,"aria-hidden":`true`,children:(0,I.jsx)(`path`,{d:`M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1Z`})}),a.length>0&&(0,I.jsx)(`span`,{className:`bell__dot`})]}),(0,I.jsxs)(Ki,{open:r,title:`System Reminders`,subtitle:`${a.length} cases past SLA`,onClose:()=>i(!1),closedBy:`any`,children:[(0,I.jsx)(`p`,{className:`note note--err`,children:`Reminders are shown on screen only in this demo. No automatic e-mail is sent.`}),a.map(e=>(0,I.jsxs)(`div`,{className:`file-row`,children:[(0,I.jsxs)(`span`,{className:`cell-2`,children:[(0,I.jsxs)(`strong`,{children:[e.id,` · `,tr(t,e.employerId)]}),(0,I.jsxs)(`span`,{className:`muted small`,children:[e.title,` · `,er(t,e.officerId),` · `,Zn(e,t.settings),` / `,t.settings.sla[e.category],` working days`]})]}),(0,I.jsx)(`button`,{type:`button`,className:`btn btn--ghost btn--sm`,onClick:()=>{i(!1),n(`/app/cases/${e.id}`)},children:`Open`})]},e.id)),!a.length&&(0,I.jsx)(`p`,{className:`muted small`,children:`No case is past its SLA.`}),(0,I.jsxs)(`p`,{className:`muted small`,children:[(0,I.jsx)(`strong`,{children:`Proposed escalation:`}),` officer and state lead after 3 days with no action; head of unit after 7 days.`]})]})]})}var Yi=[{to:`/app/dashboard`,label:`Dashboard`,show:()=>!0},{to:`/app/cases`,label:`Work Basket`,show:e=>z(e,`case`,`R`)},{to:`/app/cases`,label:`My Vacancies`,show:e=>e===`employer`},{to:`/app/papd`,label:`Admin Work Basket`,show:e=>e===`papdAdmin`},{to:`/app/papd`,label:`My Work Basket`,show:e=>e===`recommending`||e===`certifying`},{to:`/app/papd-officers`,label:`Officer List`,show:e=>z(e,`papdOfficer`,`R`)},{to:`/app/papd-reports`,label:`Reports`,show:e=>z(e,`papdReport`,`R`)},{to:`/app/jobseekers`,label:`Candidate Management`,show:e=>z(e,`talent`,`R`)},{to:`/app/referrals`,label:`Special Referrals`,show:(e,t,n)=>e===`officer`||Fi(n,t)!==`none`},{to:`/app/targets`,label:`Closures & Targets`,show:e=>z(e,`target`,`R`)},{to:`/app/reports`,label:`Reports`,show:e=>z(e,`report`,`R`),children:[{to:`/app/reports/overview`,label:`Overview`},{to:`/app/reports/state`,label:`State Achievement`,show:e=>e.scope!==`own`},{to:`/app/reports/officer`,label:`Officer Achievement`},{to:`/app/reports/mystep`,label:`MySTEP`}]},{to:`/app/inspection`,label:`ES Inspection`,show:e=>z(e,`inspection`,`R`)},{to:`/app/allocation`,label:`Case Allocation`,show:e=>e===`officer`||e===`supervisor`},{to:`/app/settings`,label:`Recruitment Settings`,show:e=>z(e,`settings`,`R`)},{to:`/app/papd-settings`,label:`PAPD Settings`,show:e=>z(e,`papdSettings`,`R`)},{to:`/app/change-log`,label:`Change Log`,show:e=>z(e,`changeLog`,`R`)},{to:`/app/audit`,label:`Audit Trail`,show:e=>z(e,`audit`,`R`)},{to:`/app/permissions`,label:`My Permissions`,show:()=>!0,guide:!0}];function Xi(){let e=R(),{logout:t,reset:n,db:r}=L(),i=ht(),a=ft(),[o,s]=(0,v.useState)(!1),c=new URLSearchParams(a.search).get(`state`)?`?state=${encodeURIComponent(new URLSearchParams(a.search).get(`state`))}`:``,l=Ci(),u=Yi.filter(t=>t.show(e.role,e,r)&&(l||!t.guide)),d=r.audit.filter(t=>t.user===e.name).length;return(0,I.jsxs)(`div`,{className:`shell`,children:[(0,I.jsxs)(`header`,{className:`topbar`,children:[(0,I.jsxs)(`div`,{className:`brand`,children:[(0,I.jsxs)(`span`,{className:`brand__logo`,children:[(0,I.jsx)(`span`,{className:`brand__my`,children:`MYFuture`}),(0,I.jsx)(`span`,{className:`brand__jobs`,children:`Jobs`})]}),(0,I.jsx)(`span`,{className:`brand__sub`,children:ai[e.dept].label})]}),(0,I.jsxs)(`div`,{className:`topbar__right`,children:[e.role===`officer`||e.role===`supervisor`?(0,I.jsx)(Ji,{}):(0,I.jsxs)(`span`,{className:`bell`,role:`img`,"aria-label":`${d} actions recorded in the audit trail this session`,children:[(0,I.jsx)(`svg`,{viewBox:`0 0 24 24`,"aria-hidden":`true`,children:(0,I.jsx)(`path`,{d:`M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1Z`})}),d>0&&(0,I.jsx)(`span`,{className:`bell__dot`})]}),(0,I.jsxs)(`button`,{type:`button`,className:`user-chip`,popoverTarget:`user-menu`,children:[(0,I.jsxs)(`svg`,{viewBox:`0 0 24 24`,"aria-hidden":`true`,children:[(0,I.jsx)(`circle`,{cx:`12`,cy:`8`,r:`4`}),(0,I.jsx)(`path`,{d:`M4 21a8 8 0 0 1 16 0`})]}),(0,I.jsx)(`span`,{className:`user-chip__name`,children:e.name}),(0,I.jsx)(`svg`,{className:`chev`,viewBox:`0 0 24 24`,"aria-hidden":`true`,children:(0,I.jsx)(`path`,{d:`m6 9 6 6 6-6`})})]}),(0,I.jsxs)(`div`,{id:`user-menu`,className:`user-menu`,popover:`auto`,children:[(0,I.jsx)(`p`,{className:`user-menu__name`,children:e.name}),(0,I.jsx)(`p`,{className:`user-menu__role`,children:e.roleLabel}),l&&(0,I.jsx)(`p`,{className:`user-menu__scope`,title:`Data scope from your role`,children:e.scopeLabel}),(0,I.jsxs)(`label`,{className:`guide-switch`,children:[(0,I.jsxs)(`span`,{children:[(0,I.jsx)(`span`,{className:`guide-switch__title`,children:`CRUD & permission guide`}),(0,I.jsx)(`span`,{className:`guide-switch__hint`,children:l?`On: shows CRUD chips, SRS codes and permission notes.`:`Off: screens look as real users see them.`})]}),(0,I.jsx)(`input`,{type:`checkbox`,role:`switch`,checked:l,onChange:e=>Si(e.target.checked)})]}),(0,I.jsx)(`button`,{type:`button`,className:`user-menu__reset`,onClick:n,children:`Reset demo data`}),(0,I.jsx)(`button`,{type:`button`,className:`btn btn--ghost btn--block`,onClick:()=>{t(),i(`/login`)},children:`Log out`})]})]})]}),(0,I.jsxs)(`div`,{className:`shell__body`,children:[(0,I.jsx)(`nav`,{className:`sidebar`,"aria-label":`Main`,children:(0,I.jsx)(`ul`,{className:`sidebar__card`,children:u.map(t=>{let n=!!t.children&&a.pathname.startsWith(t.to),r=n&&!o;return(0,I.jsxs)(`li`,{children:[(0,I.jsxs)(Fn,{to:t.to,end:!!t.children,"aria-expanded":t.children?r:void 0,className:({isActive:e})=>[t.children?`has-sub`:``,e?`active`:n?`open`:``].filter(Boolean).join(` `)||void 0,onClick:t.children?e=>{n?(e.preventDefault(),s(!o)):s(!1)}:void 0,children:[(0,I.jsx)(`span`,{children:t.label}),t.children&&(0,I.jsx)(`svg`,{className:`sidebar__chev`,viewBox:`0 0 24 24`,"aria-hidden":`true`,children:(0,I.jsx)(`path`,{d:r?`m6 9 6 6 6-6`:`m9 6 6 6-6 6`})})]}),r&&(0,I.jsx)(`ul`,{className:`sidebar__sub`,"aria-label":`${t.label} sections`,children:t.children.filter(t=>!t.show||t.show(e)).map(e=>(0,I.jsx)(`li`,{children:(0,I.jsx)(Fn,{to:{pathname:e.to,search:c},className:({isActive:e})=>e?`active`:void 0,children:e.label})},e.to))})]},t.label)})})}),(0,I.jsx)(`main`,{className:`content`,children:(0,I.jsx)(Ut,{})})]})]})}var Zi={auto_awesome:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 2 12.2 7.8 18 10l-5.8 2.2L10 18l-2.2-5.8L2 10l5.8-2.2L10 2Zm9 10 1.35 3.65L24 17l-3.65 1.35L19 22l-1.35-3.65L14 17l3.65-1.35L19 12ZM4 15l.95 2.05L7 18l-2.05.95L4 21l-.95-2.05L1 18l2.05-.95L4 15Z"/></svg>`,assignment_turned_in:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="m18 9-1.41-1.42L10 14.17l-2.59-2.58L6 13l4 4zm1-6h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-.14 0-.27.01-.4.04a2.008 2.008 0 0 0-1.44 1.19c-.1.23-.16.49-.16.77v14c0 .27.06.54.16.78s.25.45.43.64c.27.27.62.47 1.01.55.13.02.26.03.4.03h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7-.25c.41 0 .75.34.75.75s-.34.75-.75.75-.75-.34-.75-.75.34-.75.75-.75zM19 19H5V5h14v14z"/></svg>`,autorenew:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M12 6v3l4-4-4-4v3c-4.42 0-8 3.58-8 8 0 1.57.46 3.03 1.24 4.26L6.7 14.8A5.87 5.87 0 0 1 6 12c0-3.31 2.69-6 6-6zm6.76 1.74L17.3 9.2c.44.84.7 1.79.7 2.8 0 3.31-2.69 6-6 6v-3l-4 4 4 4v-3c4.42 0 8-3.58 8-8 0-1.57-.46-3.03-1.24-4.26z"/></svg>`,badge:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M14 12h4v1.5h-4zm0 3h4v1.5h-4z"/><path d="M20 7h-5V4c0-1.1-.9-2-2-2h-2c-1.1 0-2 .9-2 2v3H4c-1.1 0-2 .9-2 2v11c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V9c0-1.1-.9-2-2-2zm-9 0V4h2v5h-2V7zm9 13H4V9h5c0 1.1.9 2 2 2h2c1.1 0 2-.9 2-2h5v11z"/><circle cx="9" cy="13.5" r="1.5"/><path d="M11.08 16.18c-.64-.28-1.34-.43-2.08-.43s-1.44.15-2.08.43c-.56.24-.92.78-.92 1.39V18h6v-.43c0-.61-.36-1.15-.92-1.39z"/></svg>`,calendar_month:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2zM9 14H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2zm-8 4H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2z"/></svg>`,cases:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M3 9H1v11c0 1.11.89 2 2 2h17v-2H3V9z"/><path d="M18 5V3c0-1.1-.9-2-2-2h-4c-1.1 0-2 .9-2 2v2H5v11c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5h-5zm-6-2h4v2h-4V3zm9 13H7V7h14v9z"/></svg>`,description:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M8 16h8v2H8zm0-4h8v2H8zm6-10H6c-1.1 0-2 .9-2 2v16c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm4 18H6V4h7v5h5v11z"/></svg>`,drafts:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M21.99 8c0-.72-.37-1.35-.94-1.7L12 1 2.95 6.3C2.38 6.65 2 7.28 2 8v10c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2l-.01-10zm-2 0v.01L12 13 4 8l8-4.68L19.99 8zM4 18v-7.66l8 5.02 7.99-4.99L20 18H4z"/></svg>`,fact_check:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><g fill-rule="evenodd"><path d="M20 3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H4V5h16v14z"/><path d="M19.41 10.42 17.99 9l-3.17 3.17-1.41-1.42L12 12.16 14.82 15zM5 7h5v2H5zm0 4h5v2H5zm0 4h5v2H5z"/></g></svg>`,add_circle:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>`,flight_takeoff:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M2.5 19h19v2h-19v-2zm19.57-9.36c-.21-.8-1.04-1.28-1.84-1.06L14.92 10l-6.9-6.43-1.93.51 4.14 7.17-4.97 1.33-1.97-1.54-1.45.39 2.59 4.49L21 11.49c.81-.23 1.28-1.05 1.07-1.85z"/></svg>`,forward_to_inbox:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h9v-2H4V8l8 5 8-5v5h2V6c0-1.1-.9-2-2-2zm-8 7L4 6h16l-8 5zm7 4 4 4-4 4v-3h-4v-2h4v-3z"/></svg>`,gavel:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M1 21h12v2H1v-2zM5.24 8.07l2.83-2.83 14.14 14.14-2.83 2.83L5.24 8.07zM12.32 1l5.66 5.66-2.83 2.83-5.66-5.66L12.32 1zM3.83 9.48l5.66 5.66-2.83 2.83L1 12.31l2.83-2.83z"/></svg>`,group:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M9 13.75c-2.34 0-7 1.17-7 3.5V19h14v-1.75c0-2.33-4.66-3.5-7-3.5zM4.34 17c.84-.58 2.87-1.25 4.66-1.25s3.82.67 4.66 1.25H4.34zM9 12c1.93 0 3.5-1.57 3.5-3.5S10.93 5 9 5 5.5 6.57 5.5 8.5 7.07 12 9 12zm0-5c.83 0 1.5.67 1.5 1.5S9.83 10 9 10s-1.5-.67-1.5-1.5S8.17 7 9 7zm7.04 6.81c1.16.84 1.96 1.96 1.96 3.44V19h4v-1.75c0-2.02-3.5-3.17-5.96-3.44zM15 12c1.93 0 3.5-1.57 3.5-3.5S16.93 5 15 5c-.54 0-1.04.13-1.5.35.63.89 1 1.98 1 3.15s-.37 2.26-1 3.15c.46.22.96.35 1.5.35z"/></svg>`,groups:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M4 13c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm1.13 1.1c-.37-.06-.74-.1-1.13-.1-.99 0-1.93.21-2.78.58A2.01 2.01 0 0 0 0 16.43V18h4.5v-1.61c0-.83.23-1.61.63-2.29zM20 13c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm4 3.43c0-.81-.48-1.53-1.22-1.85A6.95 6.95 0 0 0 20 14c-.39 0-.76.04-1.13.1.4.68.63 1.46.63 2.29V18H24v-1.57zm-7.76-2.78c-1.17-.52-2.61-.9-4.24-.9-1.63 0-3.07.39-4.24.9A2.988 2.988 0 0 0 6 16.39V18h12v-1.61c0-1.18-.68-2.26-1.76-2.74zM8.07 16c.09-.23.13-.39.91-.69.97-.38 1.99-.56 3.02-.56s2.05.18 3.02.56c.77.3.81.46.91.69H8.07zM12 8c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1m0-2c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>`,handshake:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M12.22 19.85c-.18.18-.5.21-.71 0a.504.504 0 0 1 0-.71l3.39-3.39-1.41-1.41-3.39 3.39c-.19.2-.51.19-.71 0a.504.504 0 0 1 0-.71l3.39-3.39-1.41-1.41-3.39 3.39c-.18.18-.5.21-.71 0a.513.513 0 0 1 0-.71l3.39-3.39-1.42-1.41-3.39 3.39c-.18.18-.5.21-.71 0a.513.513 0 0 1 0-.71L9.52 8.4l1.87 1.86c.95.95 2.59.94 3.54 0 .98-.98.98-2.56 0-3.54l-1.86-1.86.28-.28c.78-.78 2.05-.78 2.83 0l4.24 4.24c.78.78.78 2.05 0 2.83l-8.2 8.2zm9.61-6.78a4.008 4.008 0 0 0 0-5.66l-4.24-4.24a4.008 4.008 0 0 0-5.66 0l-.28.28-.28-.28a4.008 4.008 0 0 0-5.66 0L2.17 6.71a3.992 3.992 0 0 0-.4 5.19l1.45-1.45a2 2 0 0 1 .37-2.33l3.54-3.54c.78-.78 2.05-.78 2.83 0l3.56 3.56c.18.18.21.5 0 .71-.21.21-.53.18-.71 0L9.52 5.57l-5.8 5.79c-.98.97-.98 2.56 0 3.54.39.39.89.63 1.42.7a2.458 2.458 0 0 0 2.12 2.12 2.458 2.458 0 0 0 2.12 2.12c.07.54.31 1.03.7 1.42.47.47 1.1.73 1.77.73.67 0 1.3-.26 1.77-.73l8.21-8.19z"/></svg>`,history:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.25 2.52.77-1.28-3.52-2.09V8z"/></svg>`,hourglass_top:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="m6 2 .01 6L10 12l-3.99 4.01L6 22h12v-6l-4-4 4-3.99V2H6zm10 14.5V20H8v-3.5l4-4 4 4z"/></svg>`,how_to_reg:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M11 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0-6c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zM5 18c.2-.63 2.57-1.68 4.96-1.94l2.04-2a9.34 9.34 0 0 0-1-.06c-2.67 0-8 1.34-8 4v2h9l-2-2H5zm15.6-5.5-5.13 5.17-2.07-2.08L12 17l3.47 3.5L22 13.91z"/></svg>`,inbox:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5v-3h3.56c.69 1.19 1.97 2 3.45 2s2.75-.81 3.45-2H19v3zm0-5h-4.99c0 1.1-.9 2-2 2s-2-.9-2-2H5V5h14v9z"/></svg>`,mark_email_read:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h8v-2H4V8l8 5 8-5v5h2V6c0-1.1-.9-2-2-2zm-8 7L4 6h16l-8 5zm5.34 11-3.54-3.54 1.41-1.41 2.12 2.12 4.24-4.24L23 16.34 17.34 22z"/></svg>`,payments:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M19 14V6c0-1.1-.9-2-2-2H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zm-2 0H3V6h14v8zm-7-7c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3zm13 0v11c0 1.1-.9 2-2 2H4v-2h17V7h2z"/></svg>`,pending_actions:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M17 12c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zm1.65 7.35L16.5 17.2V14h1v2.79l1.85 1.85-.7.71zM18 3h-3.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H6c-1.1 0-2 .9-2 2v15c0 1.1.9 2 2 2h6.11a6.743 6.743 0 0 1-1.42-2H6V5h2v3h8V5h2v5.08c.71.1 1.38.31 2 .6V5c0-1.1-.9-2-2-2zm-6 2c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z"/></svg>`,rate_review:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H5.17l-.59.59-.58.58V4h16v12zm-9.5-2H18v-2h-5.5zm3.86-5.87c.2-.2.2-.51 0-.71l-1.77-1.77c-.2-.2-.51-.2-.71 0L6 11.53V14h2.47l5.89-5.87z"/></svg>`,rule:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M16.54 11 13 7.46l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41L16.54 11zM11 7H2v2h9V7zm10 6.41L19.59 12 17 14.59 14.41 12 13 13.41 15.59 16 13 18.59 14.41 20 17 17.41 19.59 20 21 18.59 18.41 16 21 13.41zM11 15H2v2h9v-2z"/></svg>`,schedule:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>`,school:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M12 3 1 9l4 2.18v6L12 21l7-3.82v-6l2-1.09V17h2V9L12 3zm6.82 6L12 12.72 5.18 9 12 5.28 18.82 9zM17 15.99l-5 2.73-5-2.73v-3.72L12 15l5-2.73v3.72z"/></svg>`,scoreboard:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M18 9h-2.5c-.55 0-1 .45-1 1v4c0 .55.45 1 1 1H18c.55 0 1-.45 1-1v-4c0-.55-.45-1-1-1zm-.5 4.5H16v-3h1.5v3zm-8 1.5H5v-2.5c0-.55.45-1 1-1h2v-1H5V9h3.5c.55 0 1 .45 1 1v1.5c0 .55-.45 1-1 1h-2v1h3V15zm3.25-4h-1.5V9.5h1.5V11zm0 3.5h-1.5V13h1.5v1.5zM22 6v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2h3V2h2v2h6V2h2v2h3c1.1 0 2 .9 2 2zm-2 12V6h-7.25v1.5h-1.5V6H4v12h7.25v-1.5h1.5V18H20z"/></svg>`,send:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="m4.01 6.03 7.51 3.22-7.52-1 .01-2.22m7.5 8.72L4 17.97v-2.22l7.51-1M2.01 3 2 10l15 2-15 2 .01 7L23 12 2.01 3z"/></svg>`,task_alt:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M22 5.18 10.59 16.6l-4.24-4.24 1.41-1.41 2.83 2.83 10-10L22 5.18zm-2.21 5.04c.13.57.21 1.17.21 1.78 0 4.42-3.58 8-8 8s-8-3.58-8-8 3.58-8 8-8c1.58 0 3.04.46 4.28 1.25l1.44-1.44A9.9 9.9 0 0 0 12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10c0-1.19-.22-2.33-.6-3.39l-1.61 1.61z"/></svg>`,thumb_down:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05c-.09.23-.14.47-.14.73v2c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L9.83 23l6.59-6.59c.36-.36.58-.86.58-1.41V5c0-1.1-.9-2-2-2zm0 12-4.34 4.34L12 14H3v-2l3-7h9v10zm4-12h4v12h-4z"/></svg>`,thumb_up:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M9 21h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.58 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2zM9 9l4.34-4.34L12 10h9v2l-3 7H9V9zM1 9h4v12H1z"/></svg>`,timer:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61 1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.962 8.962 0 0 0 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9a8.994 8.994 0 0 0 7.03-14.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>`,verified:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M23 11.99 20.56 9.2l.34-3.69-3.61-.82L15.4 1.5 12 2.96 8.6 1.5 6.71 4.69 3.1 5.5l.34 3.7L1 11.99l2.44 2.79-.34 3.7 3.61.82 1.89 3.2 3.4-1.47 3.4 1.46 1.89-3.19 3.61-.82-.34-3.69 2.44-2.8zm-3.95 1.48-.56.65.08.85.18 1.95-1.9.43-.84.19-.44.74-.99 1.68-1.78-.77-.8-.34-.79.34-1.78.77-.99-1.67-.44-.74-.84-.19-1.9-.43.18-1.96.08-.85-.56-.65L3.67 12l1.29-1.48.56-.65-.09-.86-.18-1.94 1.9-.43.84-.19.44-.74.99-1.68 1.78.77.8.34.79-.34 1.78-.77.99 1.68.44.74.84.19 1.9.43-.18 1.95-.08.85.56.65 1.29 1.47-1.28 1.48z"/><path d="m10.09 13.75-2.32-2.33-1.48 1.49 3.8 3.81 7.34-7.36-1.48-1.49z"/></svg>`,warning:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>`,work:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"/></svg>`,workspace_premium:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M9.68 13.69 12 11.93l2.31 1.76-.88-2.85L15.75 9h-2.84L12 6.19 11.09 9H8.25l2.31 1.84-.88 2.85zM20 10c0-4.42-3.58-8-8-8s-8 3.58-8 8c0 2.03.76 3.87 2 5.28V23l6-2 6 2v-7.72A7.96 7.96 0 0 0 20 10zm-8-6c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6 2.69-6 6-6zm0 15-4 1.02v-3.1c1.18.68 2.54 1.08 4 1.08s2.82-.4 4-1.08v3.1L12 19z"/></svg>`};function Qi({name:e}){return(0,I.jsx)(`span`,{className:`stat__icon`,"data-icon":e,"aria-hidden":`true`,dangerouslySetInnerHTML:{__html:Zi[e]}})}function B({tone:e=`neutral`,children:t}){return(0,I.jsx)(`span`,{className:`pill pill--${e}`,children:t})}function $i(e){switch(e){case`New`:return`blue`;case`In progress`:return`neutral`;case`Waiting for interview result`:case`Waiting for endorsement`:case`Pending`:return`amber`;case`Sent to PAPD`:case`Endorsed`:case`Hired`:return`green`;case`Returned`:case`Rejected`:return`red`;default:return`grey`}}function ea({res:e,compact:t}){let n=R();if(!Ci())return null;let r=_i(n.role,e);return(0,I.jsx)(`span`,{className:t?`crud crud--compact`:`crud`,title:`${pi[e].label}: ${r||`no access`}`,children:[`C`,`R`,`U`,`D`].map(e=>(0,I.jsx)(`span`,{className:r.includes(e)?`crud__op on`:`crud__op`,"aria-label":`${e} ${r.includes(e)?`allowed`:`not allowed`}`,children:e},e))})}var ta=new Set([`a`,`an`,`and`,`as`,`at`,`but`,`by`,`for`,`in`,`of`,`on`,`or`,`the`,`to`,`vs`,`bin`,`binti`]);function na(e){if(typeof e!=`string`)return e;let t=e=>e.replace(/[a-z]/i,e=>e.toUpperCase());return e.replace(/\S+/g,(e,n)=>{let r=e.toLowerCase();return n>0&&ta.has(r)?r:e.split(`-`).map((e,r)=>/[A-Z]/.test(e.slice(1))?e:(n>0||r>0)&&ta.has(e.toLowerCase())?e.toLowerCase():t(e)).join(`-`)})}function V({title:e,res:t,actions:n,children:r,id:i}){let a=Ci(),o=R(),s=t?gi[o.role]?.[t]:void 0;return(0,I.jsxs)(`section`,{className:`card`,id:i,"aria-labelledby":i?`${i}-h`:void 0,children:[(0,I.jsxs)(`div`,{className:`card__head`,children:[(0,I.jsxs)(`div`,{children:[(0,I.jsxs)(`h2`,{id:i?`${i}-h`:void 0,children:[na(e),` `,t&&(0,I.jsx)(ea,{res:t,compact:!0})]}),t&&a&&(0,I.jsxs)(`p`,{className:`muted small`,children:[pi[t].srs,` · `,s??pi[t].data]})]}),n&&(0,I.jsx)(`div`,{className:`card__actions`,children:n})]}),r]})}function H({items:e}){return(0,I.jsx)(`dl`,{className:`details`,children:e.map(([e,t])=>(0,I.jsxs)(`div`,{children:[(0,I.jsx)(`dt`,{children:e}),(0,I.jsx)(`dd`,{children:t??`—`})]},e))})}function U({icon:e,label:t,value:n,tone:r,onClick:i,hint:a}){let o=(0,I.jsxs)(I.Fragment,{children:[(0,I.jsx)(Qi,{name:e}),(0,I.jsx)(`span`,{className:`stat__value`,children:n}),(0,I.jsx)(`span`,{className:`stat__label`,children:t}),a&&(0,I.jsx)(`span`,{className:`stat__hint`,children:a})]});return i?(0,I.jsx)(`button`,{type:`button`,className:`stat stat--${r??`neutral`}`,onClick:i,children:o}):(0,I.jsx)(`div`,{className:`stat stat--${r??`neutral`}`,children:o})}function ra({title:e,desc:t,children:n}){return(0,I.jsxs)(`div`,{className:`page-head`,children:[(0,I.jsxs)(`div`,{children:[(0,I.jsx)(`h1`,{children:na(e)}),(0,I.jsx)(`p`,{className:`muted`,children:t})]}),n&&(0,I.jsx)(`div`,{className:`page-head__actions`,children:n})]})}function W({label:e,hint:t,error:n,children:r}){return(0,I.jsxs)(`label`,{className:`field`,children:[(0,I.jsx)(`span`,{className:`field__label`,children:e}),t&&(0,I.jsx)(`span`,{className:`field__hint`,children:t}),r,n&&(0,I.jsxs)(`span`,{className:`field__error`,children:[(0,I.jsx)(`span`,{role:`img`,"aria-label":`Error`,children:`⚠`}),` `,n]})]})}function ia({what:e}){let t=Ci();return(0,I.jsxs)(`div`,{className:`card no-access`,children:[(0,I.jsx)(`h2`,{children:`No access`}),(0,I.jsx)(`p`,{className:`muted`,children:t?(0,I.jsxs)(I.Fragment,{children:[`Your role has no permission to read `,e,` in the SRS User Access Matrix.`]}):(0,I.jsxs)(I.Fragment,{children:[`You do not have access to `,e,`.`]})})]})}function aa({sub:e}){return(0,I.jsxs)(`div`,{className:`brand brand--lg`,children:[(0,I.jsxs)(`span`,{className:`brand__logo`,children:[(0,I.jsx)(`span`,{className:`brand__my`,children:`MYFuture`}),(0,I.jsx)(`span`,{className:`brand__jobs`,children:`Jobs`})]}),(0,I.jsx)(`span`,{className:`brand__sub`,children:e})]})}function oa(){return(0,I.jsx)(`div`,{className:`login`,children:(0,I.jsxs)(`div`,{className:`login__panel`,children:[(0,I.jsx)(aa,{sub:`Caseworker · role demo`}),(0,I.jsx)(`h1`,{children:`Choose Your Department`}),(0,I.jsx)(`p`,{className:`muted`,children:`Each department has its own roles, screens and data. Recruitment hands endorsed HOR / BAT forms to PAPD.`}),(0,I.jsx)(`ul`,{className:`dept-grid`,children:Object.keys(ai).map(e=>{let t=oi.filter(t=>t.dept===e);return(0,I.jsx)(`li`,{children:(0,I.jsxs)(Pn,{className:`dept-btn`,to:`/login/${e}`,children:[(0,I.jsx)(`span`,{className:`dept-btn__icon`,"aria-hidden":`true`,children:e===`recruitment`?(0,I.jsx)(ca,{}):(0,I.jsx)(la,{})}),(0,I.jsx)(`span`,{className:`dept-btn__name`,children:ai[e].label}),(0,I.jsx)(`span`,{className:`dept-btn__blurb`,children:ai[e].blurb}),(0,I.jsxs)(`span`,{className:`dept-btn__roles`,children:[t.length,` roles · `,[...new Set(t.map(e=>e.roleLabel))].join(`, `)]}),(0,I.jsx)(Ti,{children:(0,I.jsx)(`span`,{className:`dept-btn__srs`,children:ai[e].srs})})]})},e)})}),(0,I.jsx)(`p`,{className:`muted small`,children:`Demo only: no password, and the data is mock data kept in this browser.`})]})})}function sa(){let{dept:e}=bt(),{login:t}=L(),n=ht();if(e!==`recruitment`&&e!==`papd`)return(0,I.jsx)(Ht,{to:`/login`,replace:!0});let r=ai[e];return(0,I.jsx)(`div`,{className:`login`,children:(0,I.jsxs)(`div`,{className:`login__panel`,children:[(0,I.jsx)(aa,{sub:`${r.label} · role demo`}),(0,I.jsx)(`p`,{children:(0,I.jsx)(Pn,{to:`/login`,className:`back-link`,children:`← Change department`})}),(0,I.jsxs)(`h1`,{children:[`Sign in as a `,r.label,` role`]}),(0,I.jsxs)(`p`,{className:`muted`,children:[`Each button signs in a demo user. The dashboard shows only the data that role can read, and only the actions it can take`,(0,I.jsxs)(Ti,{children:[`, following the CRUD permissions for `,r.srs]}),`.`]}),(0,I.jsx)(`ul`,{className:`role-grid`,children:oi.filter(t=>t.dept===e).map(e=>(0,I.jsx)(`li`,{children:(0,I.jsxs)(`button`,{type:`button`,className:`role-btn`,onClick:()=>{t(e.id),n(`/app/dashboard`)},children:[(0,I.jsx)(`span`,{className:`role-btn__role`,children:e.roleLabel}),(0,I.jsx)(`span`,{className:`role-btn__name`,children:e.name}),(0,I.jsx)(`span`,{className:`role-btn__scope`,children:e.scopeLabel}),(0,I.jsx)(`span`,{className:`role-btn__blurb`,children:e.blurb})]})},e.id))}),(0,I.jsx)(`p`,{className:`muted small`,children:`Demo only: no password, and the data is mock data kept in this browser.`})]})})}function ca(){return(0,I.jsxs)(`svg`,{viewBox:`0 0 24 24`,children:[(0,I.jsx)(`circle`,{cx:`9`,cy:`8`,r:`3.5`}),(0,I.jsx)(`path`,{d:`M2.5 20a6.5 6.5 0 0 1 13 0`}),(0,I.jsx)(`path`,{d:`M16 11l2 2 4-4`})]})}function la(){return(0,I.jsxs)(`svg`,{viewBox:`0 0 24 24`,children:[(0,I.jsx)(`path`,{d:`M6 3h9l4 4v14H6z`}),(0,I.jsx)(`path`,{d:`M14 3v5h5`}),(0,I.jsx)(`path`,{d:`M9 13h7M9 17h5`})]})}var ua=o(((e,t)=>{t.exports=function(){return typeof Promise==`function`&&Promise.prototype&&Promise.prototype.then}})),da=o((e=>{var t,n=[0,26,44,70,100,134,172,196,242,292,346,404,466,532,581,655,733,815,901,991,1085,1156,1258,1364,1474,1588,1706,1828,1921,2051,2185,2323,2465,2611,2761,2876,3034,3196,3362,3532,3706];e.getSymbolSize=function(e){if(!e)throw Error(`"version" cannot be null or undefined`);if(e<1||e>40)throw Error(`"version" should be in range from 1 to 40`);return e*4+17},e.getSymbolTotalCodewords=function(e){return n[e]},e.getBCHDigit=function(e){let t=0;for(;e!==0;)t++,e>>>=1;return t},e.setToSJISFunction=function(e){if(typeof e!=`function`)throw Error(`"toSJISFunc" is not a valid function.`);t=e},e.isKanjiModeEnabled=function(){return t!==void 0},e.toSJIS=function(e){return t(e)}})),fa=o((e=>{e.L={bit:1},e.M={bit:0},e.Q={bit:3},e.H={bit:2};function t(t){if(typeof t!=`string`)throw Error(`Param is not a string`);switch(t.toLowerCase()){case`l`:case`low`:return e.L;case`m`:case`medium`:return e.M;case`q`:case`quartile`:return e.Q;case`h`:case`high`:return e.H;default:throw Error(`Unknown EC Level: `+t)}}e.isValid=function(e){return e&&e.bit!==void 0&&e.bit>=0&&e.bit<4},e.from=function(n,r){if(e.isValid(n))return n;try{return t(n)}catch{return r}}})),pa=o(((e,t)=>{function n(){this.buffer=[],this.length=0}n.prototype={get:function(e){let t=Math.floor(e/8);return(this.buffer[t]>>>7-e%8&1)==1},put:function(e,t){for(let n=0;n<t;n++)this.putBit((e>>>t-n-1&1)==1)},getLengthInBits:function(){return this.length},putBit:function(e){let t=Math.floor(this.length/8);this.buffer.length<=t&&this.buffer.push(0),e&&(this.buffer[t]|=128>>>this.length%8),this.length++}},t.exports=n})),ma=o(((e,t)=>{function n(e){if(!e||e<1)throw Error(`BitMatrix size must be defined and greater than 0`);this.size=e,this.data=new Uint8Array(e*e),this.reservedBit=new Uint8Array(e*e)}n.prototype.set=function(e,t,n,r){let i=e*this.size+t;this.data[i]=n,r&&(this.reservedBit[i]=!0)},n.prototype.get=function(e,t){return this.data[e*this.size+t]},n.prototype.xor=function(e,t,n){this.data[e*this.size+t]^=n},n.prototype.isReserved=function(e,t){return this.reservedBit[e*this.size+t]},t.exports=n})),ha=o((e=>{var t=da().getSymbolSize;e.getRowColCoords=function(e){if(e===1)return[];let n=Math.floor(e/7)+2,r=t(e),i=r===145?26:Math.ceil((r-13)/(2*n-2))*2,a=[r-7];for(let e=1;e<n-1;e++)a[e]=a[e-1]-i;return a.push(6),a.reverse()},e.getPositions=function(t){let n=[],r=e.getRowColCoords(t),i=r.length;for(let e=0;e<i;e++)for(let t=0;t<i;t++)e===0&&t===0||e===0&&t===i-1||e===i-1&&t===0||n.push([r[e],r[t]]);return n}})),ga=o((e=>{var t=da().getSymbolSize,n=7;e.getPositions=function(e){let r=t(e);return[[0,0],[r-n,0],[0,r-n]]}})),_a=o((e=>{e.Patterns={PATTERN000:0,PATTERN001:1,PATTERN010:2,PATTERN011:3,PATTERN100:4,PATTERN101:5,PATTERN110:6,PATTERN111:7};var t={N1:3,N2:3,N3:40,N4:10};e.isValid=function(e){return e!=null&&e!==``&&!isNaN(e)&&e>=0&&e<=7},e.from=function(t){return e.isValid(t)?parseInt(t,10):void 0},e.getPenaltyN1=function(e){let n=e.size,r=0,i=0,a=0,o=null,s=null;for(let c=0;c<n;c++){i=a=0,o=s=null;for(let l=0;l<n;l++){let n=e.get(c,l);n===o?i++:(i>=5&&(r+=t.N1+(i-5)),o=n,i=1),n=e.get(l,c),n===s?a++:(a>=5&&(r+=t.N1+(a-5)),s=n,a=1)}i>=5&&(r+=t.N1+(i-5)),a>=5&&(r+=t.N1+(a-5))}return r},e.getPenaltyN2=function(e){let n=e.size,r=0;for(let t=0;t<n-1;t++)for(let i=0;i<n-1;i++){let n=e.get(t,i)+e.get(t,i+1)+e.get(t+1,i)+e.get(t+1,i+1);(n===4||n===0)&&r++}return r*t.N2},e.getPenaltyN3=function(e){let n=e.size,r=0,i=0,a=0;for(let t=0;t<n;t++){i=a=0;for(let o=0;o<n;o++)i=i<<1&2047|e.get(t,o),o>=10&&(i===1488||i===93)&&r++,a=a<<1&2047|e.get(o,t),o>=10&&(a===1488||a===93)&&r++}return r*t.N3},e.getPenaltyN4=function(e){let n=0,r=e.data.length;for(let t=0;t<r;t++)n+=e.data[t];return Math.abs(Math.ceil(n*100/r/5)-10)*t.N4};function n(t,n,r){switch(t){case e.Patterns.PATTERN000:return(n+r)%2==0;case e.Patterns.PATTERN001:return n%2==0;case e.Patterns.PATTERN010:return r%3==0;case e.Patterns.PATTERN011:return(n+r)%3==0;case e.Patterns.PATTERN100:return(Math.floor(n/2)+Math.floor(r/3))%2==0;case e.Patterns.PATTERN101:return n*r%2+n*r%3==0;case e.Patterns.PATTERN110:return(n*r%2+n*r%3)%2==0;case e.Patterns.PATTERN111:return(n*r%3+(n+r)%2)%2==0;default:throw Error(`bad maskPattern:`+t)}}e.applyMask=function(e,t){let r=t.size;for(let i=0;i<r;i++)for(let a=0;a<r;a++)t.isReserved(a,i)||t.xor(a,i,n(e,a,i))},e.getBestMask=function(t,n){let r=Object.keys(e.Patterns).length,i=0,a=1/0;for(let o=0;o<r;o++){n(o),e.applyMask(o,t);let r=e.getPenaltyN1(t)+e.getPenaltyN2(t)+e.getPenaltyN3(t)+e.getPenaltyN4(t);e.applyMask(o,t),r<a&&(a=r,i=o)}return i}})),va=o((e=>{var t=fa(),n=[1,1,1,1,1,1,1,1,1,1,2,2,1,2,2,4,1,2,4,4,2,4,4,4,2,4,6,5,2,4,6,6,2,5,8,8,4,5,8,8,4,5,8,11,4,8,10,11,4,9,12,16,4,9,16,16,6,10,12,18,6,10,17,16,6,11,16,19,6,13,18,21,7,14,21,25,8,16,20,25,8,17,23,25,9,17,23,34,9,18,25,30,10,20,27,32,12,21,29,35,12,23,34,37,12,25,34,40,13,26,35,42,14,28,38,45,15,29,40,48,16,31,43,51,17,33,45,54,18,35,48,57,19,37,51,60,19,38,53,63,20,40,56,66,21,43,59,70,22,45,62,74,24,47,65,77,25,49,68,81],r=[7,10,13,17,10,16,22,28,15,26,36,44,20,36,52,64,26,48,72,88,36,64,96,112,40,72,108,130,48,88,132,156,60,110,160,192,72,130,192,224,80,150,224,264,96,176,260,308,104,198,288,352,120,216,320,384,132,240,360,432,144,280,408,480,168,308,448,532,180,338,504,588,196,364,546,650,224,416,600,700,224,442,644,750,252,476,690,816,270,504,750,900,300,560,810,960,312,588,870,1050,336,644,952,1110,360,700,1020,1200,390,728,1050,1260,420,784,1140,1350,450,812,1200,1440,480,868,1290,1530,510,924,1350,1620,540,980,1440,1710,570,1036,1530,1800,570,1064,1590,1890,600,1120,1680,1980,630,1204,1770,2100,660,1260,1860,2220,720,1316,1950,2310,750,1372,2040,2430];e.getBlocksCount=function(e,r){switch(r){case t.L:return n[(e-1)*4+0];case t.M:return n[(e-1)*4+1];case t.Q:return n[(e-1)*4+2];case t.H:return n[(e-1)*4+3];default:return}},e.getTotalCodewordsCount=function(e,n){switch(n){case t.L:return r[(e-1)*4+0];case t.M:return r[(e-1)*4+1];case t.Q:return r[(e-1)*4+2];case t.H:return r[(e-1)*4+3];default:return}}})),ya=o((e=>{var t=new Uint8Array(512),n=new Uint8Array(256);(function(){let e=1;for(let r=0;r<255;r++)t[r]=e,n[e]=r,e<<=1,e&256&&(e^=285);for(let e=255;e<512;e++)t[e]=t[e-255]})(),e.log=function(e){if(e<1)throw Error(`log(`+e+`)`);return n[e]},e.exp=function(e){return t[e]},e.mul=function(e,r){return e===0||r===0?0:t[n[e]+n[r]]}})),ba=o((e=>{var t=ya();e.mul=function(e,n){let r=new Uint8Array(e.length+n.length-1);for(let i=0;i<e.length;i++)for(let a=0;a<n.length;a++)r[i+a]^=t.mul(e[i],n[a]);return r},e.mod=function(e,n){let r=new Uint8Array(e);for(;r.length-n.length>=0;){let e=r[0];for(let i=0;i<n.length;i++)r[i]^=t.mul(n[i],e);let i=0;for(;i<r.length&&r[i]===0;)i++;r=r.slice(i)}return r},e.generateECPolynomial=function(n){let r=new Uint8Array([1]);for(let i=0;i<n;i++)r=e.mul(r,new Uint8Array([1,t.exp(i)]));return r}})),xa=o(((e,t)=>{var n=ba();function r(e){this.genPoly=void 0,this.degree=e,this.degree&&this.initialize(this.degree)}r.prototype.initialize=function(e){this.degree=e,this.genPoly=n.generateECPolynomial(this.degree)},r.prototype.encode=function(e){if(!this.genPoly)throw Error(`Encoder not initialized`);let t=new Uint8Array(e.length+this.degree);t.set(e);let r=n.mod(t,this.genPoly),i=this.degree-r.length;if(i>0){let e=new Uint8Array(this.degree);return e.set(r,i),e}return r},t.exports=r})),Sa=o((e=>{e.isValid=function(e){return!isNaN(e)&&e>=1&&e<=40}})),Ca=o((e=>{var t=`[0-9]+`,n=`[A-Z $%*+\\-./:]+`,r=`(?:[u3000-u303F]|[u3040-u309F]|[u30A0-u30FF]|[uFF00-uFFEF]|[u4E00-u9FAF]|[u2605-u2606]|[u2190-u2195]|u203B|[u2010u2015u2018u2019u2025u2026u201Cu201Du2225u2260]|[u0391-u0451]|[u00A7u00A8u00B1u00B4u00D7u00F7])+`;r=r.replace(/u/g,`\\u`);var i=`(?:(?![A-Z0-9 $%*+\\-./:]|`+r+`)(?:.|[\r
 ]))+`;e.KANJI=new RegExp(r,`g`),e.BYTE_KANJI=RegExp(`[^A-Z0-9 $%*+\\-./:]+`,`g`),e.BYTE=new RegExp(i,`g`),e.NUMERIC=new RegExp(t,`g`),e.ALPHANUMERIC=new RegExp(n,`g`);var a=RegExp(`^`+r+`$`),o=RegExp(`^[0-9]+$`),s=RegExp(`^[A-Z0-9 $%*+\\-./:]+$`);e.testKanji=function(e){return a.test(e)},e.testNumeric=function(e){return o.test(e)},e.testAlphanumeric=function(e){return s.test(e)}})),wa=o((e=>{var t=Sa(),n=Ca();e.NUMERIC={id:`Numeric`,bit:1,ccBits:[10,12,14]},e.ALPHANUMERIC={id:`Alphanumeric`,bit:2,ccBits:[9,11,13]},e.BYTE={id:`Byte`,bit:4,ccBits:[8,16,16]},e.KANJI={id:`Kanji`,bit:8,ccBits:[8,10,12]},e.MIXED={bit:-1},e.getCharCountIndicator=function(e,n){if(!e.ccBits)throw Error(`Invalid mode: `+e);if(!t.isValid(n))throw Error(`Invalid version: `+n);return n>=1&&n<10?e.ccBits[0]:n<27?e.ccBits[1]:e.ccBits[2]},e.getBestModeForData=function(t){return n.testNumeric(t)?e.NUMERIC:n.testAlphanumeric(t)?e.ALPHANUMERIC:n.testKanji(t)?e.KANJI:e.BYTE},e.toString=function(e){if(e&&e.id)return e.id;throw Error(`Invalid mode`)},e.isValid=function(e){return e&&e.bit&&e.ccBits};function r(t){if(typeof t!=`string`)throw Error(`Param is not a string`);switch(t.toLowerCase()){case`numeric`:return e.NUMERIC;case`alphanumeric`:return e.ALPHANUMERIC;case`kanji`:return e.KANJI;case`byte`:return e.BYTE;default:throw Error(`Unknown mode: `+t)}}e.from=function(t,n){if(e.isValid(t))return t;try{return r(t)}catch{return n}}})),Ta=o((e=>{var t=da(),n=va(),r=fa(),i=wa(),a=Sa(),o=7973,s=t.getBCHDigit(o);function c(t,n,r){for(let i=1;i<=40;i++)if(n<=e.getCapacity(i,r,t))return i}function l(e,t){return i.getCharCountIndicator(e,t)+4}function u(e,t){let n=0;return e.forEach(function(e){let r=l(e.mode,t);n+=r+e.getBitsLength()}),n}function d(t,n){for(let r=1;r<=40;r++)if(u(t,r)<=e.getCapacity(r,n,i.MIXED))return r}e.from=function(e,t){return a.isValid(e)?parseInt(e,10):t},e.getCapacity=function(e,r,o){if(!a.isValid(e))throw Error(`Invalid QR Code version`);o===void 0&&(o=i.BYTE);let s=(t.getSymbolTotalCodewords(e)-n.getTotalCodewordsCount(e,r))*8;if(o===i.MIXED)return s;let c=s-l(o,e);switch(o){case i.NUMERIC:return Math.floor(c/10*3);case i.ALPHANUMERIC:return Math.floor(c/11*2);case i.KANJI:return Math.floor(c/13);case i.BYTE:default:return Math.floor(c/8)}},e.getBestVersionForData=function(e,t){let n,i=r.from(t,r.M);if(Array.isArray(e)){if(e.length>1)return d(e,i);if(e.length===0)return 1;n=e[0]}else n=e;return c(n.mode,n.getLength(),i)},e.getEncodedBits=function(e){if(!a.isValid(e)||e<7)throw Error(`Invalid QR Code version`);let n=e<<12;for(;t.getBCHDigit(n)-s>=0;)n^=o<<t.getBCHDigit(n)-s;return e<<12|n}})),Ea=o((e=>{var t=da(),n=1335,r=21522,i=t.getBCHDigit(n);e.getEncodedBits=function(e,a){let o=e.bit<<3|a,s=o<<10;for(;t.getBCHDigit(s)-i>=0;)s^=n<<t.getBCHDigit(s)-i;return(o<<10|s)^r}})),Da=o(((e,t)=>{var n=wa();function r(e){this.mode=n.NUMERIC,this.data=e.toString()}r.getBitsLength=function(e){return 10*Math.floor(e/3)+(e%3?e%3*3+1:0)},r.prototype.getLength=function(){return this.data.length},r.prototype.getBitsLength=function(){return r.getBitsLength(this.data.length)},r.prototype.write=function(e){let t,n,r;for(t=0;t+3<=this.data.length;t+=3)n=this.data.substr(t,3),r=parseInt(n,10),e.put(r,10);let i=this.data.length-t;i>0&&(n=this.data.substr(t),r=parseInt(n,10),e.put(r,i*3+1))},t.exports=r})),Oa=o(((e,t)=>{var n=wa(),r=`0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:`.split(``);function i(e){this.mode=n.ALPHANUMERIC,this.data=e}i.getBitsLength=function(e){return 11*Math.floor(e/2)+e%2*6},i.prototype.getLength=function(){return this.data.length},i.prototype.getBitsLength=function(){return i.getBitsLength(this.data.length)},i.prototype.write=function(e){let t=0;for(;t+2<=this.data.length;t+=2){let n=r.indexOf(this.data[t])*45;n+=r.indexOf(this.data[t+1]),e.put(n,11)}this.data.length%2&&e.put(r.indexOf(this.data[t]),6)},t.exports=i})),ka=o(((e,t)=>{var n=wa();function r(e){this.mode=n.BYTE,this.data=typeof e==`string`?new TextEncoder().encode(e):new Uint8Array(e)}r.getBitsLength=function(e){return e*8},r.prototype.getLength=function(){return this.data.length},r.prototype.getBitsLength=function(){return r.getBitsLength(this.data.length)},r.prototype.write=function(e){for(let t=0,n=this.data.length;t<n;t++)e.put(this.data[t],8)},t.exports=r})),Aa=o(((e,t)=>{var n=wa(),r=da();function i(e){this.mode=n.KANJI,this.data=e}i.getBitsLength=function(e){return e*13},i.prototype.getLength=function(){return this.data.length},i.prototype.getBitsLength=function(){return i.getBitsLength(this.data.length)},i.prototype.write=function(e){let t=0;for(;t<this.data.length;t++){let n=r.toSJIS(this.data[t]);if(n>=33088&&n<=40956)n-=33088;else if(n>=57408&&n<=60351)n-=49472;else throw Error(`Invalid SJIS character: `+this.data[t]+`
 Make sure your charset is UTF-8`);n=(n>>>8&255)*192+(n&255),e.put(n,13)}},t.exports=i})),ja=o(((e,t)=>{var n={single_source_shortest_paths:function(e,t,r){var i={},a={};a[t]=0;var o=n.PriorityQueue.make();o.push(t,0);for(var s,c,l,u,d,f,p,m,h;!o.empty();)for(l in s=o.pop(),c=s.value,u=s.cost,d=e[c]||{},d)d.hasOwnProperty(l)&&(f=d[l],p=u+f,m=a[l],h=a[l]===void 0,(h||m>p)&&(a[l]=p,o.push(l,p),i[l]=c));if(r!==void 0&&a[r]===void 0){var g=[`Could not find a path from `,t,` to `,r,`.`].join(``);throw Error(g)}return i},extract_shortest_path_from_predecessor_list:function(e,t){for(var n=[],r=t;r;)n.push(r),e[r],r=e[r];return n.reverse(),n},find_path:function(e,t,r){var i=n.single_source_shortest_paths(e,t,r);return n.extract_shortest_path_from_predecessor_list(i,r)},PriorityQueue:{make:function(e){var t=n.PriorityQueue,r={},i;for(i in e||={},t)t.hasOwnProperty(i)&&(r[i]=t[i]);return r.queue=[],r.sorter=e.sorter||t.default_sorter,r},default_sorter:function(e,t){return e.cost-t.cost},push:function(e,t){var n={value:e,cost:t};this.queue.push(n),this.queue.sort(this.sorter)},pop:function(){return this.queue.shift()},empty:function(){return this.queue.length===0}}};t!==void 0&&(t.exports=n)})),Ma=o((e=>{var t=wa(),n=Da(),r=Oa(),i=ka(),a=Aa(),o=Ca(),s=da(),c=ja();function l(e){return unescape(encodeURIComponent(e)).length}function u(e,t,n){let r=[],i;for(;(i=e.exec(n))!==null;)r.push({data:i[0],index:i.index,mode:t,length:i[0].length});return r}function d(e){let n=u(o.NUMERIC,t.NUMERIC,e),r=u(o.ALPHANUMERIC,t.ALPHANUMERIC,e),i,a;return s.isKanjiModeEnabled()?(i=u(o.BYTE,t.BYTE,e),a=u(o.KANJI,t.KANJI,e)):(i=u(o.BYTE_KANJI,t.BYTE,e),a=[]),n.concat(r,i,a).sort(function(e,t){return e.index-t.index}).map(function(e){return{data:e.data,mode:e.mode,length:e.length}})}function f(e,o){switch(o){case t.NUMERIC:return n.getBitsLength(e);case t.ALPHANUMERIC:return r.getBitsLength(e);case t.KANJI:return a.getBitsLength(e);case t.BYTE:return i.getBitsLength(e)}}function p(e){return e.reduce(function(e,t){let n=e.length-1>=0?e[e.length-1]:null;return n&&n.mode===t.mode?(e[e.length-1].data+=t.data,e):(e.push(t),e)},[])}function m(e){let n=[];for(let r=0;r<e.length;r++){let i=e[r];switch(i.mode){case t.NUMERIC:n.push([i,{data:i.data,mode:t.ALPHANUMERIC,length:i.length},{data:i.data,mode:t.BYTE,length:i.length}]);break;case t.ALPHANUMERIC:n.push([i,{data:i.data,mode:t.BYTE,length:i.length}]);break;case t.KANJI:n.push([i,{data:i.data,mode:t.BYTE,length:l(i.data)}]);break;case t.BYTE:n.push([{data:i.data,mode:t.BYTE,length:l(i.data)}])}}return n}function h(e,n){let r={},i={start:{}},a=[`start`];for(let o=0;o<e.length;o++){let s=e[o],c=[];for(let e=0;e<s.length;e++){let l=s[e],u=``+o+e;c.push(u),r[u]={node:l,lastCount:0},i[u]={};for(let e=0;e<a.length;e++){let o=a[e];r[o]&&r[o].node.mode===l.mode?(i[o][u]=f(r[o].lastCount+l.length,l.mode)-f(r[o].lastCount,l.mode),r[o].lastCount+=l.length):(r[o]&&(r[o].lastCount=l.length),i[o][u]=f(l.length,l.mode)+4+t.getCharCountIndicator(l.mode,n))}}a=c}for(let e=0;e<a.length;e++)i[a[e]].end=0;return{map:i,table:r}}function g(e,o){let c,l=t.getBestModeForData(e);if(c=t.from(o,l),c!==t.BYTE&&c.bit<l.bit)throw Error(`"`+e+`" cannot be encoded with mode `+t.toString(c)+`.
@@ -6370,7 +6530,13 @@ Make sure your charset is UTF-8`);n=(n>>>8&255)*192+(n&255),e.put(n,13)}},t.expo
 The chosen QR Code version cannot contain this amount of data.
 Minimum version required to store current data is: `+c+`.
 `);let l=b(n,r,o),d=new i(t.getSymbolSize(n));return m(d,n),h(d),g(d,n),v(d,r,0),n>=7&&_(d,n),y(d,l),isNaN(a)&&(a=s.getBestMask(d,v.bind(null,d,r))),s.applyMask(a,d),v(d,r,a),{modules:d,version:n,errorCorrectionLevel:r,maskPattern:a,segments:o}}e.create=function(e,r){if(e===void 0||e===``)throw Error(`No input text`);let i=n.M,a,o;return r!==void 0&&(i=n.from(r.errorCorrectionLevel,n.M),a=u.from(r.version),o=s.from(r.maskPattern),r.toSJISFunc&&t.setToSJISFunction(r.toSJISFunc)),S(e,a,i,o)}})),Pa=o((e=>{function t(e){if(typeof e==`number`&&(e=e.toString()),typeof e!=`string`)throw Error(`Color should be defined as hex string`);let t=e.slice().replace(`#`,``).split(``);if(t.length<3||t.length===5||t.length>8)throw Error(`Invalid hex color: `+e);(t.length===3||t.length===4)&&(t=Array.prototype.concat.apply([],t.map(function(e){return[e,e]}))),t.length===6&&t.push(`F`,`F`);let n=parseInt(t.join(``),16);return{r:n>>24&255,g:n>>16&255,b:n>>8&255,a:n&255,hex:`#`+t.slice(0,6).join(``)}}e.getOptions=function(e){e||={},e.color||(e.color={});let n=e.margin===void 0||e.margin===null||e.margin<0?4:e.margin,r=e.width&&e.width>=21?e.width:void 0,i=e.scale||4;return{width:r,scale:r?4:i,margin:n,color:{dark:t(e.color.dark||`#000000ff`),light:t(e.color.light||`#ffffffff`)},type:e.type,rendererOpts:e.rendererOpts||{}}},e.getScale=function(e,t){return t.width&&t.width>=e+t.margin*2?t.width/(e+t.margin*2):t.scale},e.getImageWidth=function(t,n){let r=e.getScale(t,n);return Math.floor((t+n.margin*2)*r)},e.qrToImageData=function(t,n,r){let i=n.modules.size,a=n.modules.data,o=e.getScale(i,r),s=Math.floor((i+r.margin*2)*o),c=r.margin*o,l=[r.color.light,r.color.dark];for(let e=0;e<s;e++)for(let n=0;n<s;n++){let u=(e*s+n)*4,d=r.color.light;if(e>=c&&n>=c&&e<s-c&&n<s-c){let t=Math.floor((e-c)/o),r=Math.floor((n-c)/o);d=l[+!!a[t*i+r]]}t[u++]=d.r,t[u++]=d.g,t[u++]=d.b,t[u]=d.a}}})),Fa=o((e=>{var t=Pa();function n(e,t,n){e.clearRect(0,0,t.width,t.height),t.style||={},t.height=n,t.width=n,t.style.height=n+`px`,t.style.width=n+`px`}function r(){try{return document.createElement(`canvas`)}catch{throw Error(`You need to specify a canvas element`)}}e.render=function(e,i,a){let o=a,s=i;o!==void 0||i&&i.getContext||(o=i,i=void 0),i||(s=r()),o=t.getOptions(o);let c=t.getImageWidth(e.modules.size,o),l=s.getContext(`2d`),u=l.createImageData(c,c);return t.qrToImageData(u.data,e,o),n(l,s,c),l.putImageData(u,0,0),s},e.renderToDataURL=function(t,n,r){let i=r;i!==void 0||n&&n.getContext||(i=n,n=void 0),i||={};let a=e.render(t,n,i),o=i.type||`image/png`,s=i.rendererOpts||{};return a.toDataURL(o,s.quality)}})),Ia=o((e=>{var t=Pa();function n(e,t){let n=e.a/255,r=t+`="`+e.hex+`"`;return n<1?r+` `+t+`-opacity="`+n.toFixed(2).slice(1)+`"`:r}function r(e,t,n){let r=e+t;return n!==void 0&&(r+=` `+n),r}function i(e,t,n){let i=``,a=0,o=!1,s=0;for(let c=0;c<e.length;c++){let l=Math.floor(c%t),u=Math.floor(c/t);!l&&!o&&(o=!0),e[c]?(s++,c>0&&l>0&&e[c-1]||(i+=o?r(`M`,l+n,.5+u+n):r(`m`,a,0),a=0,o=!1),l+1<t&&e[c+1]||(i+=r(`h`,s),s=0)):a++}return i}e.render=function(e,r,a){let o=t.getOptions(r),s=e.modules.size,c=e.modules.data,l=s+o.margin*2,u=o.color.light.a?`<path `+n(o.color.light,`fill`)+` d="M0 0h`+l+`v`+l+`H0z"/>`:``,d=`<path `+n(o.color.dark,`stroke`)+` d="`+i(c,s,o.margin)+`"/>`,f=`viewBox="0 0 `+l+` `+l+`"`,p=`<svg xmlns="http://www.w3.org/2000/svg" `+(o.width?`width="`+o.width+`" height="`+o.width+`" `:``)+f+` shape-rendering="crispEdges">`+u+d+`</svg>
-`;return typeof a==`function`&&a(null,p),p}})),La=l(o((e=>{var t=ua(),n=Na(),r=Fa(),i=Ia();function a(e,r,i,a,o){let s=[].slice.call(arguments,1),c=s.length,l=typeof s[c-1]==`function`;if(!l&&!t())throw Error(`Callback required as last argument`);if(l){if(c<2)throw Error(`Too few arguments provided`);c===2?(o=i,i=r,r=a=void 0):c===3&&(r.getContext&&o===void 0?(o=a,a=void 0):(o=a,a=i,i=r,r=void 0))}else{if(c<1)throw Error(`Too few arguments provided`);return c===1?(i=r,r=a=void 0):c===2&&!r.getContext&&(a=i,i=r,r=void 0),new Promise(function(t,o){try{t(e(n.create(i,a),r,a))}catch(e){o(e)}})}try{let t=n.create(i,a);o(null,e(t,r,a))}catch(e){o(e)}}e.create=n.create,e.toCanvas=a.bind(null,r.render),e.toDataURL=a.bind(null,r.renderToDataURL),e.toString=a.bind(null,function(e,t,n){return i.render(e,n)})}))(),1),Ra=new Intl.Collator(void 0,{numeric:!0,sensitivity:`base`});function za({caption:e,columns:t,rows:n,rowKey:r,onOpen:i,openLabel:a,empty:o=`No records in your scope.`,selectable:s,selected:c,onSelect:l,initialSort:u,isRowSelectable,footer,paged,fixedPageSize,noun=`records`}){let[size,setSize]=(0,v.useState)(fixedPageSize??50),[page,setPage]=(0,v.useState)(0);let[d,f]=(0,v.useState)(u??null),[p,m]=(0,v.useState)(``),h=(0,v.useId)(),g=(0,v.useMemo)(()=>{if(!d)return n;let e=t.find(e=>e.key===d.key);if(!e)return n;let r=d.dir===`ascending`?1:-1;return[...n].sort((t,n)=>{let i=e.value(t),a=e.value(n);return r*(e.type===`number`?Number(i)-Number(a):Ra.compare(String(i),String(a)))})},[n,t,d]),_=e=>{let t=d?.key===e.key&&d.dir===`ascending`?`descending`:`ascending`;f({key:e.key,dir:t}),m(`Sorted by ${e.header}, ${t}, ${n.length} rows`)},pages=Math.max(1,Math.ceil(g.length/size)),cur=Math.min(page,pages-1),shown=paged?g.slice(cur*size,(cur+1)*size):g,y=(paged?shown:n).filter(row => !isRowSelectable || isRowSelectable(row)).map(r),b=s&&y.length>0&&y.every(e=>c?.has(e));let rowKeys=n.map(r).join();(0,v.useEffect)(()=>setPage(0),[rowKeys,d,size]);let wrap=(0,I.jsxs)(`div`,{className:`table-wrap`,role:`region`,"aria-labelledby":h,tabIndex:0,children:[(0,I.jsxs)(`table`,{className:`table`,children:[(0,I.jsx)(`caption`,{id:h,className:`visually-hidden`,children:e}),(0,I.jsx)(`thead`,{children:(0,I.jsxs)(`tr`,{children:[s&&(0,I.jsx)(`th`,{scope:`col`,className:`col-check`,children:(0,I.jsx)(`input`,{type:`checkbox`,"aria-label":`Select all rows`,checked:!!b,disabled:y.length===0,onChange:e=>{if(!paged)return l?.(new Set(e.target.checked?y:[]));let t=new Set(c);y.forEach(n=>e.target.checked?t.add(n):t.delete(n)),l?.(t)}})}),t.map(e=>(0,I.jsx)(`th`,{scope:`col`,style:e.width?{width:e.width}:void 0,"aria-sort":d?.key===e.key?d.dir:void 0,children:e.sortable===!1?e.header:(0,I.jsxs)(`button`,{type:`button`,className:`sort-btn`,onClick:()=>_(e),children:[e.header,(0,I.jsxs)(`svg`,{"aria-hidden":`true`,viewBox:`0 0 10 14`,className:`sort-icon`,children:[(0,I.jsx)(`path`,{className:`up`,d:`M5 1 9 6H1z`}),(0,I.jsx)(`path`,{className:`down`,d:`M5 13 1 8h8z`})]})]})},e.key))]})}),(0,I.jsxs)(`tbody`,{children:[g.length===0&&(0,I.jsx)(`tr`,{children:(0,I.jsx)(`td`,{colSpan:t.length+ +!!s,className:`empty`,children:o})}),shown.map(e=>{let n=r(e);return(0,I.jsxs)(`tr`,{className:i?`clickable`:void 0,onClick:i?()=>i(e):void 0,children:[s&&(0,I.jsx)(`td`,{className:`col-check`,onClick:e=>e.stopPropagation(),children:(0,I.jsx)(`input`,{type:`checkbox`,"aria-label":`Select ${n}`,checked:c?.has(n)??!1,disabled:isRowSelectable ? !isRowSelectable(e) : false,onChange:e=>{let t=new Set(c);e.target.checked?t.add(n):t.delete(n),l?.(t)}})}),t.map((t,n)=>(0,I.jsx)(`td`,{children:n===0&&i?(0,I.jsx)(`button`,{type:`button`,className:`link-btn`,"aria-label":a?.(e),onClick:t=>{t.stopPropagation(),i(e)},children:t.render?t.render(e):t.value(e)}):t.render?t.render(e):t.value(e)},t.key))]},n)})]}),footer&&(0,I.jsx)(`tfoot`,{children:footer})]}),(0,I.jsx)(`div`,{role:`status`,className:`visually-hidden`,children:p})]});let btn=(label,to,off,on)=>(0,I.jsx)(`button`,{type:`button`,className:`btn btn--sm ${on?`btn--primary`:`btn--ghost`}`,disabled:off,"aria-current":on?`page`:void 0,onClick:()=>setPage(to),children:label},label);return paged?(0,I.jsxs)(I.Fragment,{children:[!fixedPageSize&&(0,I.jsxs)(`label`,{className:`pager-size small`,children:[`Show `,(0,I.jsx)(`select`,{value:size,onChange:e=>setSize(Number(e.target.value)),children:[10,25,50,100].map(e=>(0,I.jsx)(`option`,{value:e,children:e},e))}),` rows per page`]}),wrap,(0,I.jsxs)(`div`,{className:`pager`,children:[fixedPageSize&&(0,I.jsx)(`span`,{className:`muted small`,children:`${fixedPageSize} rows per page`}),(0,I.jsx)(`span`,{className:`muted small`,role:`status`,children:`Showing ${g.length?cur*size+1:0} to ${Math.min((cur+1)*size,g.length)} of ${g.length} ${noun}`}),(0,I.jsxs)(`nav`,{className:`pager__pages`,"aria-label":`Pagination`,children:[btn(`Previous`,cur-1,cur===0),(pages<=7?Array.from({length:pages},(e,t)=>t+1):cur<4?[1,2,3,4,5,`e2`,pages]:cur>pages-5?[1,`e1`,pages-4,pages-3,pages-2,pages-1,pages]:[1,`e1`,cur,cur+1,cur+2,`e2`,pages]).map(e=>typeof e===`number`?btn(e,e-1,!1,e===cur+1):(0,I.jsx)(`span`,{className:`pager__gap`,children:`…`},e)),btn(`Next`,cur+1,cur===pages-1)]})]})]}):wrap}var Ba={open:{label:`Open (to recommend or certify)`,match:e=>Er(e)},within:{label:`Open – within the review target`,match:(e,t)=>Er(e)&&!Dr(e,t)},done:{label:`Completed (letter issued or exempt)`,match:e=>!Er(e)},recommended:{label:`Recommended`,match:e=>!!e.recommendation&&e.recommendation.number>0},notrecommended:{label:`Not recommended`,match:e=>!!e.recommendation&&!e.recommendation.number},supported:{label:`Decision – supported`,match:e=>e.decision?.result===`Supported`},unsupported:{label:`Decision – not supported`,match:e=>e.decision?.result===`Not supported`}};function Va(){let e=R(),{db:t}=L(),n=ht(),[r,i]=Bn(),[a,o]=(0,v.useState)(``),s=r.get(`stage`)??``,c=r.get(`late`)===`1`,l=e.role===`papdAdmin`,u=(0,v.useMemo)(()=>{let n=a.trim().toLowerCase();return Ar(t,e).filter(e=>{let r=t.cases.find(t=>t.id===e.caseId);return(!s||(Ba[s]?Ba[s].match(e,t.settings):e.stage===s))&&(!c||Dr(e,t.settings))&&(!n||e.id.toLowerCase().includes(n)||e.jobTitle.toLowerCase().includes(n)||tr(t,r?.employerId??``).toLowerCase().includes(n))})},[t,e,a,s,c]),d=(e,t)=>{let n=new URLSearchParams(r);t?n.set(e,t):n.delete(e),i(n)};return(0,I.jsxs)(I.Fragment,{children:[(0,I.jsx)(ra,{title:l?`Admin Work Basket`:`My Work Basket`,desc:l?`All PAPD cases with their stage and working days in stage. Cases past the review target are marked.`:e.role===`recommending`?`PAPD cases assigned to you. Open a case to review it and its score, then recommend.`:`Recommended cases sent to you to certify, and the cases you have certified.`}),(0,I.jsxs)(`div`,{className:`card filters`,children:[(0,I.jsxs)(`label`,{className:`field field--inline grow`,children:[(0,I.jsx)(`span`,{className:`field__label`,children:`Search cases`}),(0,I.jsx)(`input`,{type:`search`,placeholder:`PAPD reference, post or employer`,value:a,onChange:e=>o(e.target.value)})]}),(0,I.jsxs)(`label`,{className:`field field--inline`,children:[(0,I.jsx)(`span`,{className:`field__label`,children:`Stage`}),(0,I.jsxs)(`select`,{value:s,onChange:e=>d(`stage`,e.target.value),children:[(0,I.jsx)(`option`,{value:``,children:`All stages`}),Object.entries(Ba).map(([e,t])=>(0,I.jsx)(`option`,{value:e,children:t.label},e)),[`Assigned`,`Recommended`,`Letter issued`,`Exempt`].map(e=>(0,I.jsx)(`option`,{value:e,children:e===`Assigned`?`Assigned – to recommend`:e===`Recommended`?`Recommended – to certify`:e},e))]})]}),(0,I.jsxs)(`label`,{className:`check-line`,children:[(0,I.jsx)(`input`,{type:`checkbox`,checked:c,onChange:e=>d(`late`,e.target.checked?`1`:``)}),` Past the review target only`]})]}),(0,I.jsxs)(V,{title:`PAPD cases`,res:l?`papdBasket`:`papdCase`,children:[(0,I.jsx)(za,{caption:`PAPD cases`,paged:!0,rows:u,rowKey:e=>e.id,onOpen:e=>n(`/app/papd/${encodeURIComponent(e.id)}`),openLabel:e=>`Open ${e.id} ${e.jobTitle}`,initialSort:{key:`received`,dir:`descending`},empty:`No PAPD cases match.`,columns:[{key:`id`,header:`PAPD case`,value:e=>e.id,render:e=>(0,I.jsxs)(`span`,{className:`cell-2`,children:[(0,I.jsx)(`strong`,{children:e.id}),(0,I.jsx)(`span`,{className:`muted small`,children:e.jobTitle})]})},{key:`emp`,header:`Employer`,value:e=>tr(t,t.cases.find(t=>t.id===e.caseId)?.employerId??``)},{key:`type`,header:`Hiring type`,value:e=>e.hiringType},{key:`posts`,header:`Posts asked`,type:`number`,value:e=>e.postsAsked},{key:`stage`,header:`Current stage`,value:e=>e.stage,render:e=>(0,I.jsxs)(`span`,{className:`cell-2`,children:[(0,I.jsx)(B,{tone:Mr(e.stage),children:e.stage}),Or(e)!==`—`&&(0,I.jsx)(`span`,{className:`muted small`,children:Or(e)})]})},...l?[{key:`localTalent`,header:`Filled by local talent`,type:`number`,value:e=>papdLocalTalentCount(e,t.cases.find(j=>j.id===e.caseId))??-1,render:e=>papdLocalTalentCount(e,t.cases.find(j=>j.id===e.caseId))??`—`},{key:`endorsementStatus`,header:`Endorsement status`,value:papdEndorsementStatus,render:e=>(0,I.jsx)(B,{tone:papdEndorsementTone(papdEndorsementStatus(e)),children:papdEndorsementStatus(e)})},{key:`endorsed`,header:`PAPD endorsed positions`,type:`number`,value:e=>e.stage===`Letter issued`&&e.letter?papdEndorsedPositionCount(e):-1,render:e=>e.stage===`Letter issued`&&e.letter?papdEndorsedPositionCount(e):`—`},{key:`officer`,header:`Officer`,value:e=>_r(t,e.stage===`Recommended`?e.certifyingOfficerId:e.recommendingOfficerId)}]:[],{key:`days`,header:`Working days in stage`,type:`number`,value:e=>Er(e)?Tr(e,t.settings):-1,render:e=>Er(e)?(0,I.jsxs)(`span`,{className:`cell-2`,children:[(0,I.jsxs)(`span`,{children:[Tr(e,t.settings),` / `,t.settings.papd.reviewTargetDays]}),Dr(e,t.settings)&&(0,I.jsx)(B,{tone:`red`,children:`Past target`})]}):(0,I.jsx)(`span`,{className:`muted`,children:`—`})},{key:`received`,header:`Date received`,value:e=>e.receivedAt,render:e=>F(e.receivedAt)}]})]})]})}
+`;return typeof a==`function`&&a(null,p),p}})),La=l(o((e=>{var t=ua(),n=Na(),r=Fa(),i=Ia();function a(e,r,i,a,o){let s=[].slice.call(arguments,1),c=s.length,l=typeof s[c-1]==`function`;if(!l&&!t())throw Error(`Callback required as last argument`);if(l){if(c<2)throw Error(`Too few arguments provided`);c===2?(o=i,i=r,r=a=void 0):c===3&&(r.getContext&&o===void 0?(o=a,a=void 0):(o=a,a=i,i=r,r=void 0))}else{if(c<1)throw Error(`Too few arguments provided`);return c===1?(i=r,r=a=void 0):c===2&&!r.getContext&&(a=i,i=r,r=void 0),new Promise(function(t,o){try{t(e(n.create(i,a),r,a))}catch(e){o(e)}})}try{let t=n.create(i,a);o(null,e(t,r,a))}catch(e){o(e)}}e.create=n.create,e.toCanvas=a.bind(null,r.render),e.toDataURL=a.bind(null,r.renderToDataURL),e.toString=a.bind(null,function(e,t,n){return i.render(e,n)})}))(),1),Ra=new Intl.Collator(void 0,{numeric:!0,sensitivity:`base`});function za({caption:e,columns:t,rows:n,rowKey:r,onOpen:i,openLabel:a,empty:o=`No records in your scope.`,selectable:s,selected:c,onSelect:l,initialSort:u,isRowSelectable,footer,paged,fixedPageSize,noun=`records`}){let[size,setSize]=(0,v.useState)(fixedPageSize??50),[page,setPage]=(0,v.useState)(0);let[d,f]=(0,v.useState)(u??null),[p,m]=(0,v.useState)(``),h=(0,v.useId)(),g=(0,v.useMemo)(()=>{if(!d)return n;let e=t.find(e=>e.key===d.key);if(!e)return n;let r=d.dir===`ascending`?1:-1;return[...n].sort((t,n)=>{let i=e.value(t),a=e.value(n);return r*(e.type===`number`?Number(i)-Number(a):Ra.compare(String(i),String(a)))})},[n,t,d]),_=e=>{let t=d?.key===e.key&&d.dir===`ascending`?`descending`:`ascending`;f({key:e.key,dir:t}),m(`Sorted by ${e.header}, ${t}, ${n.length} rows`)},pages=Math.max(1,Math.ceil(g.length/size)),cur=Math.min(page,pages-1),shown=paged?g.slice(cur*size,(cur+1)*size):g,y=(paged?shown:n).filter(row => !isRowSelectable || isRowSelectable(row)).map(r),b=s&&y.length>0&&y.every(e=>c?.has(e));let rowKeys=n.map(r).join();(0,v.useEffect)(()=>setPage(0),[rowKeys,d,size]);let wrap=(0,I.jsxs)(`div`,{className:`table-wrap`,role:`region`,"aria-labelledby":h,tabIndex:0,children:[(0,I.jsxs)(`table`,{className:`table`,children:[(0,I.jsx)(`caption`,{id:h,className:`visually-hidden`,children:e}),(0,I.jsx)(`thead`,{children:(0,I.jsxs)(`tr`,{children:[s&&(0,I.jsx)(`th`,{scope:`col`,className:`col-check`,children:(0,I.jsx)(`input`,{type:`checkbox`,"aria-label":`Select all rows`,checked:!!b,disabled:y.length===0,onChange:e=>{if(!paged)return l?.(new Set(e.target.checked?y:[]));let t=new Set(c);y.forEach(n=>e.target.checked?t.add(n):t.delete(n)),l?.(t)}})}),t.map(e=>(0,I.jsx)(`th`,{scope:`col`,style:e.width?{width:e.width}:void 0,"aria-sort":d?.key===e.key?d.dir:void 0,children:e.sortable===!1?e.header:(0,I.jsxs)(`button`,{type:`button`,className:`sort-btn`,onClick:()=>_(e),children:[e.header,(0,I.jsxs)(`svg`,{"aria-hidden":`true`,viewBox:`0 0 10 14`,className:`sort-icon`,children:[(0,I.jsx)(`path`,{className:`up`,d:`M5 1 9 6H1z`}),(0,I.jsx)(`path`,{className:`down`,d:`M5 13 1 8h8z`})]})]})},e.key))]})}),(0,I.jsxs)(`tbody`,{children:[g.length===0&&(0,I.jsx)(`tr`,{children:(0,I.jsx)(`td`,{colSpan:t.length+ +!!s,className:`empty`,children:o})}),shown.map(e=>{let n=r(e);return(0,I.jsxs)(`tr`,{className:i?`clickable`:void 0,onClick:i?()=>i(e):void 0,children:[s&&(0,I.jsx)(`td`,{className:`col-check`,onClick:e=>e.stopPropagation(),children:(0,I.jsx)(`input`,{type:`checkbox`,"aria-label":`Select ${n}`,checked:c?.has(n)??!1,disabled:isRowSelectable ? !isRowSelectable(e) : false,onChange:e=>{let t=new Set(c);e.target.checked?t.add(n):t.delete(n),l?.(t)}})}),t.map((t,n)=>(0,I.jsx)(`td`,{children:n===0&&i?(0,I.jsx)(`button`,{type:`button`,className:`link-btn`,"aria-label":a?.(e),onClick:t=>{t.stopPropagation(),i(e)},children:t.render?t.render(e):t.value(e)}):t.render?t.render(e):t.value(e)},t.key))]},n)})]}),footer&&(0,I.jsx)(`tfoot`,{children:footer})]}),(0,I.jsx)(`div`,{role:`status`,className:`visually-hidden`,children:p})]});let btn=(label,to,off,on)=>(0,I.jsx)(`button`,{type:`button`,className:`btn btn--sm ${on?`btn--primary`:`btn--ghost`}`,disabled:off,"aria-current":on?`page`:void 0,onClick:()=>setPage(to),children:label},label);return paged?(0,I.jsxs)(I.Fragment,{children:[!fixedPageSize&&(0,I.jsxs)(`label`,{className:`pager-size small`,children:[`Show `,(0,I.jsx)(`select`,{value:size,onChange:e=>setSize(Number(e.target.value)),children:[10,25,50,100].map(e=>(0,I.jsx)(`option`,{value:e,children:e},e))}),` rows per page`]}),wrap,(0,I.jsxs)(`div`,{className:`pager`,children:[fixedPageSize&&(0,I.jsx)(`span`,{className:`muted small`,children:`${fixedPageSize} rows per page`}),(0,I.jsx)(`span`,{className:`muted small`,role:`status`,children:`Showing ${g.length?cur*size+1:0} to ${Math.min((cur+1)*size,g.length)} of ${g.length} ${noun}`}),(0,I.jsxs)(`nav`,{className:`pager__pages`,"aria-label":`Pagination`,children:[btn(`Previous`,cur-1,cur===0),(pages<=7?Array.from({length:pages},(e,t)=>t+1):cur<4?[1,2,3,4,5,`e2`,pages]:cur>pages-5?[1,`e1`,pages-4,pages-3,pages-2,pages-1,pages]:[1,`e1`,cur,cur+1,cur+2,`e2`,pages]).map(e=>typeof e===`number`?btn(e,e-1,!1,e===cur+1):(0,I.jsx)(`span`,{className:`pager__gap`,children:`…`},e)),btn(`Next`,cur+1,cur===pages-1)]})]})]}):wrap}var Ba={open:{label:`Open (to recommend or certify)`,match:e=>Er(e)},within:{label:`Open – within the review target`,match:(e,t)=>Er(e)&&!Dr(e,t)},done:{label:`Completed (letter issued or exempt)`,match:e=>!Er(e)},recommended:{label:`Recommended`,match:e=>!!e.recommendation&&e.recommendation.number>0},notrecommended:{label:`Not recommended`,match:e=>!!e.recommendation&&!e.recommendation.number},supported:{label:`Decision – supported`,match:e=>e.decision?.result===`Supported`},unsupported:{label:`Decision – not supported`,match:e=>e.decision?.result===`Not supported`}};function Va(){let e=R(),actor=e,{db:t}=L(),n=ht(),[r,i]=Bn(),[a,o]=(0,v.useState)(``),s=r.get(`stage`)??``,c=r.get(`late`)===`1`,l=e.role===`papdAdmin`,u=(0,v.useMemo)(()=>{let n=a.trim().toLowerCase();return Ar(t,e).filter(e=>{let r=t.cases.find(t=>t.id===e.caseId);return(!s||(Ba[s]?Ba[s].match(e,t.settings):e.stage===s))&&(!c||Dr(e,t.settings))&&(!n||e.id.toLowerCase().includes(n)||e.jobTitle.toLowerCase().includes(n)||tr(t,r?.employerId??``).toLowerCase().includes(n))})},[t,e,a,s,c]),d=(e,t)=>{let n=new URLSearchParams(r);t?n.set(e,t):n.delete(e),i(n)};return(0,I.jsxs)(I.Fragment,{children:[(0,I.jsx)(ra,{title:l?`Admin Work Basket`:`My Work Basket`,desc:l?`All PAPD cases with their stage and working days in stage. Cases past the review target are marked.`:e.role===`recommending`?`PAPD cases assigned to you. Open a case to review it and its score, then recommend.`:`Recommended cases sent to you to certify, and the cases you have certified.`}),(0,I.jsxs)(`div`,{className:`card filters`,children:[(0,I.jsxs)(`label`,{className:`field field--inline grow`,children:[(0,I.jsx)(`span`,{className:`field__label`,children:`Search cases`}),(0,I.jsx)(`input`,{type:`search`,placeholder:`PAPD reference, post or employer`,value:a,onChange:e=>o(e.target.value)})]}),(0,I.jsxs)(`label`,{className:`field field--inline`,children:[(0,I.jsx)(`span`,{className:`field__label`,children:`Stage`}),(0,I.jsxs)(`select`,{value:s,onChange:e=>d(`stage`,e.target.value),children:[(0,I.jsx)(`option`,{value:``,children:`All stages`}),Object.entries(Ba).map(([e,t])=>(0,I.jsx)(`option`,{value:e,children:t.label},e)),[`Assigned`,`Recommended`,`Letter issued`,`Exempt`].map(e=>(0,I.jsx)(`option`,{value:e,children:e===`Assigned`?`Assigned – to recommend`:e===`Recommended`?`Recommended – to certify`:e},e))]})]}),(0,I.jsxs)(`label`,{className:`check-line`,children:[(0,I.jsx)(`input`,{type:`checkbox`,checked:c,onChange:e=>d(`late`,e.target.checked?`1`:``)}),` Past the review target only`]})]}),(0,I.jsxs)(V,{title:`PAPD cases`,res:l?`papdBasket`:`papdCase`,children:[(0,I.jsx)(za,{caption:`PAPD cases`,paged:!0,rows:u,rowKey:e=>e.id,onOpen:e=>n(`/app/papd/${encodeURIComponent(e.id)}`),openLabel:e=>`Open ${e.id} ${e.jobTitle}`,initialSort:{key:`received`,dir:`descending`},empty:`No PAPD cases match.`,columns:[{key:`id`,header:`PAPD case`,value:e=>e.id,render:e=>(0,I.jsxs)(`span`,{className:`cell-2`,children:[(0,I.jsx)(`strong`,{children:e.id}),(0,I.jsx)(`span`,{className:`muted small`,children:e.jobTitle})]})},{key:`emp`,header:`Employer`,value:e=>tr(t,t.cases.find(t=>t.id===e.caseId)?.employerId??``)},{key:`type`,header:`Hiring type`,value:e=>e.hiringType},{key:`posts`,header:`Posts asked`,type:`number`,value:e=>e.postsAsked},{key:`stage`,header:`Current stage`,value:e=>e.stage,render:e=>(0,I.jsxs)(`span`,{className:`cell-2`,children:[(0,I.jsx)(B,{tone:Mr(e.stage),children:e.stage}),e.hiringType === 'Foreign worker' && fwCanRecommend(e, actor)
+  ? I.jsx(B, { tone: 'blue', children: e.stage === 'Assigned' ? 'Verify and recommend' : 'Edit review' })
+  : e.hiringType === 'Foreign worker' && fwCanEndorse(e, actor)
+    ? I.jsx(B, { tone: 'blue', children: 'Endorsement ready' })
+    : actor.role === 'papdAdmin' && e.endorsementReview
+      ? I.jsx(B, { tone: 'blue', children: 'Endorsement submitted' })
+      : Or(e)!==`—`&&(0,I.jsx)(`span`,{className:`muted small`,children:Or(e)})]})},...l?[{key:`localTalent`,header:`Filled by local talent`,type:`number`,value:e=>papdLocalTalentCount(e,t.cases.find(j=>j.id===e.caseId))??-1,render:e=>papdLocalTalentCount(e,t.cases.find(j=>j.id===e.caseId))??`—`},{key:`endorsementStatus`,header:`Endorsement status`,value:papdEndorsementStatus,render:e=>(0,I.jsx)(B,{tone:papdEndorsementTone(papdEndorsementStatus(e)),children:papdEndorsementStatus(e)})},{key:`endorsed`,header:`PAPD endorsed positions`,type:`number`,value:e=>e.stage===`Letter issued`&&e.letter?papdEndorsedPositionCount(e):-1,render:e=>e.stage===`Letter issued`&&e.letter?papdEndorsedPositionCount(e):`—`},{key:`officer`,header:`Officer`,value:e=>_r(t,e.stage===`Recommended`?e.certifyingOfficerId:e.recommendingOfficerId)}]:[],{key:`days`,header:`Working days in stage`,type:`number`,value:e=>Er(e)?Tr(e,t.settings):-1,render:e=>Er(e)?(0,I.jsxs)(`span`,{className:`cell-2`,children:[(0,I.jsxs)(`span`,{children:[Tr(e,t.settings),` / `,t.settings.papd.reviewTargetDays]}),Dr(e,t.settings)&&(0,I.jsx)(B,{tone:`red`,children:`Past target`})]}):(0,I.jsx)(`span`,{className:`muted`,children:`—`})},{key:`received`,header:`Date received`,value:e=>e.receivedAt,render:e=>F(e.receivedAt)}]})]})]})}
 const fwChecks = [
   ['date','Advertisement Date'], ['link','Advertisement Link'], ['title','Job Title'],
   ['form','Local Talent Interview Declaration Form'], ['vacancies','Number of Vacancies'],
@@ -6394,38 +6560,72 @@ function fwPositionLimit(pc, job, counts = {}) {
 }
 function fwRecommendationAllowed(verification, vacancies) {
   return verification?.status === 'Approved' &&
-    fwChecks.every(([key]) => verification.checks?.[key] === 'Valid') &&
+    fwChecks.every(([key]) => fwItemStatuses.includes(verification.checks?.[key])) &&
     fwCountsValid(verification.counts ?? {}, vacancies);
 }
 function fwCanRecommend(pc,actor) {
-  return pc?.hiringType === 'Foreign worker' && !pc.exemption.exempt && pc.stage === 'Assigned' &&
-    actor.role === 'recommending' && actor.papdOfficerId === pc.recommendingOfficerId && z(actor.role,'recommendation','U');
+  return pc?.hiringType === 'Foreign worker' && !pc.exemption?.exempt &&
+    ['Assigned','Recommended','Certified','Letter issued'].includes(pc.stage) &&
+    actor.role === 'recommending' && actor.papdOfficerId === pc.recommendingOfficerId &&
+    z(actor.role,'advertisingVerification','U') && z(actor.role,'recommendation','U');
+}
+function fwCanEditEndorsementReview(pc, actor) {
+  return fwCanRecommend(pc, actor) && z(actor.role, 'fwEndorsementReview', 'U');
+}
+function fwCertifier(db, pc, actor) {
+  return db.papdOfficers.find(officer => officer.id === pc.certifyingOfficerId &&
+    officer.id !== actor.papdOfficerId && officer.title === 'Certifying Officer') ??
+    gr(db, 'Certifying Officer', actor.papdOfficerId);
 }
 function fwCanEndorse(pc,actor) {
-  return pc?.hiringType === 'Foreign worker' && !pc.exemption.exempt && pc.stage === 'Recommended' && Boolean(pc.recommendation) &&
+  return pc?.hiringType === 'Foreign worker' && !pc.exemption?.exempt && !pc.decision && !pc.letter &&
+    pc.stage === 'Recommended' && Boolean(pc.recommendation) &&
     actor.role === 'certifying' && actor.papdOfficerId === pc.certifyingOfficerId &&
     actor.papdOfficerId !== pc.recommendingOfficerId && z(actor.role,'certification','U');
 }
+function fwEndorsementReady(pc, job) {
+  const verification = pc.advertisingVerification;
+  const vacancyCount = job?.postsRequested ?? pc.postsAsked;
+  if (verification && !fwRecommendationAllowed(verification, vacancyCount)) return false;
+  const recommended = pc.recommendation?.number;
+  return fwInteger(recommended) && Number(recommended) <= fwPositionLimit(pc, job, verification?.counts);
+}
+function fwEndorsementLimit(pc, job) {
+  return Math.min(fwPositionLimit(pc, job, pc.advertisingVerification?.counts), pc.recommendation?.number ?? 0);
+}
+function fwEndorsementNumberValid(status, number, limit) {
+  return status === 'Not Supported' || (status === 'Supported' && fwInteger(number) && Number(number) > 0 && Number(number) <= limit);
+}
+function FwWorkflowNote({ pc, actor, db }) {
+  const canRecommend = fwCanRecommend(pc, actor);
+  const canEndorse = fwCanEndorse(pc, actor);
+  let message;
+  if (canRecommend) message = 'Save the advertising verification and submit the recommendation and endorsement for PAPD Admin to review.';
+  else if (actor.role === 'papdAdmin') message = 'Review the checklist, recommendation, and endorsement saved by the Recommending Officer.';
+  else if (canEndorse) message = 'Review the saved checklist and recommendation, then complete your endorsement.';
+  else if (pc.stage === 'Recommended') message = pc.certifyingOfficerId
+    ? `Recommendation submitted. Endorsement is assigned to ${_r(db, pc.certifyingOfficerId)}.`
+    : 'Recommendation submitted. Endorsement is awaiting assignment.';
+  else if (pc.stage === 'Assigned') message = pc.recommendingOfficerId
+    ? `The checklist and recommendation are assigned to ${_r(db, pc.recommendingOfficerId)}.`
+    : 'The checklist and recommendation are awaiting assignment.';
+  else if (pc.stage === 'Letter issued') message = 'The decision letter has been issued. The completed review is available below.';
+  if (!message) return null;
+
+  const workBasketStage = actor.role === 'recommending' && !canRecommend ? 'Assigned'
+    : actor.role === 'certifying' && !canEndorse ? 'Recommended' : '';
+  return I.jsxs('div', { className: 'fw-notice', children: [
+    I.jsx('p', { children: message }),
+    workBasketStage && I.jsx(Pn, {
+      to: '/app/papd?' + new URLSearchParams({ stage: workBasketStage }),
+      children: workBasketStage === 'Assigned' ? 'View cases to recommend' : 'View cases to endorse',
+    }),
+  ] });
+}
+
 function FwChoice({label,options,value,onChange,disabled,highlight=false}) {
   return I.jsxs('fieldset',{className:'radio-row fw-radio'+(highlight?' fw-radio--verification':''),'aria-label':label,disabled,children:options.map(option=>
     I.jsxs('label',{children:[I.jsx('input',{type:'radio',name:label,checked:value===option,onChange:()=>onChange(option)}),' ',option]},option))});
-}
-function PapdRecommendationPreview({pc,job}) {
-  const recommendation=pc.recommendation;
-  if(!recommendation) return null;
-  const local=papdLocalTalentCount(pc,job);
-  return I.jsx(za,{
-    caption:'Saved recommendation for '+pc.id,
-    rows:[pc],rowKey:row=>row.id,
-    columns:[
-      {key:'case',header:'PAPD Case Reference',value:row=>row.id,sortable:false},
-      {key:'bat',header:'BAT Reference',value:row=>row.formId??'—',sortable:false},
-      {key:'type',header:'Hiring Type',value:row=>row.hiringType,sortable:false},
-      {key:'local',header:'Filled by Local Talent',value:()=>local??'—',sortable:false},
-      {key:'recommended',header:'Positions Recommended',value:row=>row.recommendation.number??'—',sortable:false},
-      {key:'status',header:'Recommendation Status',value:row=>row.recommendation.status??'—',sortable:false}
-    ]
-  });
 }
 function FwPanels({pc}) {
   const actor=R(), {db,mutate}=L(), role=actor.role;
@@ -6436,71 +6636,91 @@ function FwPanels({pc}) {
   const [verification,setVerification]=v.useState(()=>saved?.status??'');
   const [saveRequest,setSaveRequest]=v.useState(null);
   const [checks,setChecks]=v.useState(()=>saved?.checks??{});
-  const [counts,setCounts]=v.useState(()=>saved?.counts??{applicants:'',interviewed:'',successful:job?.postsFilledLocally??''});
-  const [recommendation,setRecommendation]=v.useState('');
-  const [remarks,setRemarks]=v.useState('');
-  const [recommendationOfficer,setRecommendationOfficer]=v.useState('');
-  const [recommendationDate,setRecommendationDate]=v.useState('');
-  const [endorsement,setEndorsement]=v.useState('');
-  const [positions,setPositions]=v.useState(null);
+  const savedCounts=saved?.counts??{applicants:'',interviewed:'',successful:job?.postsFilledLocally??''};
+  const [counts,setCounts]=v.useState(savedCounts);
+  const savedRecommendation=pc.recommendation;
+  const savedRecommendationStatus=savedRecommendation
+    ? savedRecommendation.status?.toLowerCase()==='not recommended'?'Not Recommended':'Recommended' : '';
+  const savedRecommendationOfficer=savedRecommendation?.officerId??(savedRecommendation?pc.recommendingOfficerId:'');
+  const savedRecommendationDate=savedRecommendation?.date??savedRecommendation?.at?.slice(0,10)??'';
+  const [recommendation,setRecommendation]=v.useState(savedRecommendationStatus);
+  const [requestedRecommendation,setRequestedRecommendation]=v.useState(savedRecommendation?.number??null);
+  const [remarks,setRemarks]=v.useState(savedRecommendation?.comments??'');
+  const [recommendationOfficer,setRecommendationOfficer]=v.useState(savedRecommendationOfficer);
+  const [recommendationDate,setRecommendationDate]=v.useState(savedRecommendationDate);
+  const submittedEndorsement=pc.endorsementReview;
+  const issuedEndorsement=pc.decision;
+  const initialEndorsement=submittedEndorsement??pc.endorsementDraft;
+  const issuedStatus=issuedEndorsement?(issuedEndorsement.result==='Supported'?'Supported':'Not Supported'):'';
+  const [endorsement,setEndorsement]=v.useState(initialEndorsement?.status??issuedStatus);
+  const [endorsementRemarks,setEndorsementRemarks]=v.useState(initialEndorsement?.comments??issuedEndorsement?.comments??'');
+  const [positions,setPositions]=v.useState(initialEndorsement?.number??issuedEndorsement?.number??null);
   const [showReport,setShowReport]=v.useState(false);
   const [showDemoAd,setShowDemoAd]=v.useState(false);
   const [confirm,setConfirm]=v.useState(false);
   const canRecommend=fwCanRecommend(pc,actor), canEndorse=fwCanEndorse(pc,actor);
+  const canEditEndorsementReview=fwCanEditEndorsementReview(pc,actor);
+  const canEditEndorsement=canEndorse||canEditEndorsementReview;
+  const endorsementResource=role==='certifying'?'certification':'fwEndorsementReview';
+  const revisingRecommendation=Boolean(savedRecommendation);
   const vacancyCount=job?.postsRequested??pc.postsAsked;
-  const allChecked=fwChecks.every(([key])=>fwItemStatuses.includes(checks[key]));
-  const verificationData={status:verification,checks,counts};
-  const verified=fwRecommendationAllowed(verificationData,vacancyCount);
-  const canSaveVerification=allChecked && fwVerificationStatuses.includes(verification) &&
-    (verification!=='Approved'||verified);
+  const verified=fwRecommendationAllowed({ status:verification,checks,counts },vacancyCount);
   const countValue=value=>fwInteger(value)?Number(value):'';
-  const isSaved=Boolean(saved?.at)&&saved.status===verification &&
-    fwChecks.every(([key])=>saved.checks?.[key]===checks[key]) &&
-    fwCountKeys.every(key=>countValue(saved.counts?.[key])===countValue(counts[key]));
-  const readyToRecommend=verified&&isSaved;
-  const saveError=canSaveVerification?'':!fwVerificationStatuses.includes(verification)
-    ?'Select an advertising verification status.'
-    : !allChecked?'Complete all checklist items.'
-    : !fwChecks.every(([key])=>checks[key]==='Valid')?'Approval requires all 8 checks to be Valid.'
-    :'Check the vacancy and candidate counts.';
-  const saveMessage=isSaved&&verification==='Rejected'
-    ?'Recommendation is unavailable because advertising verification was rejected.'
-    :saveError?'Save Verification is unavailable. '+saveError:'';
+  const validCounts=fwCountKeys.every(key=>counts[key]===''||counts[key]==null||fwInteger(counts[key]));
+  const verificationChanged=(saved?.status??'')!==verification ||
+    fwChecks.some(([key])=>saved?.checks?.[key]!==checks[key]) ||
+    fwCountKeys.some(key=>countValue(savedCounts[key])!==countValue(counts[key]));
+  const canSaveVerification=canRecommend&&validCounts&&verificationChanged;
+  const readyToRecommend=verified&&Boolean(saved?.at)&&!verificationChanged;
+  const saveMessage=!validCounts?'Enter whole numbers of zero or more for candidate counts.':'';
   const showSaveToast=Boolean(saveRequest&&saved?.at===saveRequest);
   v.useEffect(()=>{
     if(!showSaveToast) return;
     const timer=setTimeout(()=>setSaveRequest(null),4500);
     return ()=>clearTimeout(timer);
   },[showSaveToast,saveRequest]);
-  const recommendationNumber=recommendation==='Recommended'?fwPositionLimit(pc,job,counts):0;
+  const maxRecommendation=fwPositionLimit(pc,job,counts);
+  const recommendationNumber=recommendation==='Not Recommended'?0:requestedRecommendation??maxRecommendation;
+  const recommendationDetailsMatchSaved=Boolean(savedRecommendation)&&recommendation===savedRecommendationStatus&&
+    remarks.trim()===(savedRecommendation.comments??'').trim()&&recommendationOfficer===savedRecommendationOfficer&&
+    recommendationDate===savedRecommendationDate;
+  const recommendationMatchesSaved=recommendationDetailsMatchSaved&&fwInteger(recommendationNumber)&&
+    Number(recommendationNumber)===Number(savedRecommendation.number);
+  const validRecommendationNumber=recommendation==='Not Recommended'||(recommendation==='Recommended'&&
+    fwInteger(recommendationNumber)&&Number(recommendationNumber)>0&&Number(recommendationNumber)<=maxRecommendation);
   const parsedRecommendationDate=new Date(recommendationDate+'T00:00:00Z');
   const validRecommendationDate=/^[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}$/.test(recommendationDate)&&
     !Number.isNaN(parsedRecommendationDate.getTime())&&parsedRecommendationDate.toISOString().slice(0,10)===recommendationDate;
-  const canSubmitRecommendation=canRecommend&&readyToRecommend&&
+  const canSubmitRecommendation=canRecommend&&readyToRecommend&&!recommendationMatchesSaved&&
     Boolean(recommendationOfficer)&&recommendationOfficer===pc.recommendingOfficerId&&
     recommendationOfficer===actor.papdOfficerId&&validRecommendationDate&&Boolean(remarks.trim())&&
-    ['Recommended','Not Recommended'].includes(recommendation)&&
-    (recommendation!=='Recommended'||recommendationNumber>0);
-  const maxEndorse=Math.min(fwPositionLimit(pc,job,saved?.counts),pc.recommendation?.number??0);
-  const endorseNumber=endorsement==='Not Supported'?0:positions??maxEndorse;
-  const validEndorse=endorsement==='Not Supported'||(endorsement==='Supported'&&fwInteger(endorseNumber)&&Number(endorseNumber)>0&&Number(endorseNumber)<=maxEndorse);
-  const localFilled=(canRecommend?counts:saved?.counts)?.successful??job?.postsFilledLocally;
+    validRecommendationNumber;
+  const maxEndorse=fwEndorsementLimit(pc,job);
+  const proposedEndorseNumber=canEditEndorsementReview?recommendationNumber:positions??(maxEndorse||'');
+  const endorseNumber=endorsement==='Not Supported'?0:proposedEndorseNumber;
+  const readyToEndorse=canEditEndorsementReview
+    ?readyToRecommend&&recommendationDetailsMatchSaved&&validRecommendationNumber:fwEndorsementReady(pc,job);
+  const validEndorse=fwEndorsementNumberValid(endorsement,endorseNumber,canEditEndorsementReview?maxRecommendation:maxEndorse);
+  const endorsementMatchesSaved=recommendationMatchesSaved&&Boolean(submittedEndorsement)&&endorsement===submittedEndorsement.status&&
+    Number(endorseNumber)===submittedEndorsement.number;
+  const displayedCounts=canRecommend?counts:savedCounts;
+  const localFilled=displayedCounts.successful??job?.postsFilledLocally;
   const ad=report?.batData?.advertisementLink||job?.advertisementLink;
   let adUrl;
   try { const parsed=new URL(ad); if (['http:','https:'].includes(parsed.protocol)) adUrl=parsed.href; } catch {}
   // Illustrative selections on this closed demo checklist; never saved or applied to reviews.
-  const showDemo=pc.id==='PAPD-2026-00027'&&pc.caseId==='RC-2026-000341'&&pc.stage==='Letter issued'&&!saved;
+  const showDemo=pc.id==='PAPD-2026-00027'&&pc.caseId==='RC-2026-000341'&&pc.stage==='Letter issued'&&!saved&&!canRecommend;
   const demoEvidence=showDemo?{
     date:Boolean(job?.advertStart),link:Boolean(adUrl),title:Boolean(pc.jobTitle?.trim()),
     form:Boolean(report),vacancies:fwInteger(vacancyCount),
     applicants:fwInteger(counts.applicants),interviewed:fwInteger(counts.interviewed),successful:fwInteger(counts.successful)
   }:null;
   const displayedChecks=demoEvidence?Object.fromEntries(fwChecks.map(([key])=>
-    [key,demoEvidence[key]?'Valid':'Invalid'])):checks;
+    [key,demoEvidence[key]?'Valid':'Invalid'])):canRecommend?checks:saved?.checks??{};
   const nValid=fwChecks.filter(([key])=>displayedChecks[key]==='Valid').length;
   const displayedVerification=showDemo
-    ?(fwRecommendationAllowed({status:'Approved',checks:displayedChecks,counts},vacancyCount)?'Approved':'Returned')
-    :verification;
+    ?(nValid===fwChecks.length&&fwCountsValid(counts,vacancyCount)?'Approved':'Returned')
+    :canRecommend?verification:saved?.status??'';
   const storedAt=()=>new Date().toISOString();
   function persistVerification(record,at) {
     record.advertisingVerification={
@@ -6508,40 +6728,75 @@ function FwPanels({pc}) {
     };
   }
   function saveVerification() {
-    if(!canRecommend||!canSaveVerification) return;
+    if(!canSaveVerification) return;
     const at=storedAt();
     mutate('Saved advertising verification for '+pc.id,pc.id,'National',draft=>{
       const record=draft.papdCases.find(item=>item.id===pc.id);
       if(!fwCanRecommend(record,actor)) return;
       persistVerification(record,at);
-      record.history.push({at,by:actor.name,action:'Advertising verification: '+verification});
+      record.history.push({at,by:actor.name,action:'Advertising verification: '+(verification||'Approval pending')});
     });
     setSaveRequest(at);
   }
   function submitRecommendation() {
     if(!canSubmitRecommendation) return;
     const at=storedAt();
-    mutate('Recommended '+pc.id,pc.id,'National',draft=>{
+    mutate((revisingRecommendation?'Updated recommendation for ':'Recommended ')+pc.id,pc.id,'National',draft=>{
       const record=draft.papdCases.find(item=>item.id===pc.id);
       if(!fwCanRecommend(record,actor)) return;
-      const officer=gr(draft,'Certifying Officer',actor.papdOfficerId);
-      const number=recommendationNumber;
+      const currentJob=draft.cases.find(item=>item.id===record.caseId);
+      const currentVerification=record.advertisingVerification;
+      if(!fwRecommendationAllowed(currentVerification,currentJob?.postsRequested??record.postsAsked)) return;
+      const number=Number(recommendationNumber);
+      if(number>fwPositionLimit(record,currentJob,currentVerification.counts)) return;
       const status=recommendation==='Not Recommended'?'Not recommended':number<record.postsAsked?'Recommended with fewer posts':'Recommended';
       record.recommendation={status,number,comments:remarks.trim(),by:actor.name,officerId:recommendationOfficer,date:recommendationDate,at};
-      record.certifyingOfficerId=officer?.id;
-      record.stage='Recommended';
-      record.stages.push({stage:'Recommended',at,officer:officer?.name??'Unassigned'});
-      record.history.push({at,by:actor.name,action:status+' · '+number+' post(s). Sent to '+(officer?.name??'the certifying queue')+' for endorsement.'});
+      if(record.stage==='Assigned') {
+        const officer=fwCertifier(draft,record,actor);
+        record.certifyingOfficerId=officer?.id;
+        record.stage='Recommended';
+        record.stages.push({stage:'Recommended',at,officer:officer?.name??actor.name});
+      }
+      const action=revisingRecommendation?'Updated recommendation: ':'Recommendation: ';
+      record.history.push({at,by:actor.name,action:action+status+' · '+number+' post(s)'});
+    });
+  }
+  function submitEndorsementReview() {
+    if(!canEditEndorsementReview||!readyToEndorse||!validEndorse||endorsementMatchesSaved) return;
+    const at=storedAt();
+    mutate('Submitted endorsement for PAPD Admin review on '+pc.id,pc.id,'National',draft=>{
+      const record=draft.papdCases.find(item=>item.id===pc.id);
+      if(!fwCanEditEndorsementReview(record,actor)) return;
+      const currentJob=draft.cases.find(item=>item.id===record.caseId);
+      const currentRecommendation=record.recommendation;
+      const verification=record.advertisingVerification;
+      if(!currentRecommendation||currentRecommendation.at!==savedRecommendation.at||
+          !fwRecommendationAllowed(verification,currentJob?.postsRequested??record.postsAsked)) return;
+      const recommended=Number(recommendationNumber);
+      const limit=fwPositionLimit(record,currentJob,verification.counts);
+      const number=endorsement==='Supported'?recommended:0;
+      if(recommended>limit||!fwEndorsementNumberValid(endorsement,number,limit)) return;
+      if(recommended!==currentRecommendation.number) {
+        const from=currentRecommendation.number;
+        const status=recommendation==='Not Recommended'?'Not recommended':recommended<record.postsAsked?'Recommended with fewer posts':'Recommended';
+        Object.assign(currentRecommendation,{number:recommended,status,by:actor.name,at});
+        record.history.push({at,by:actor.name,action:'Changed positions recommended from '+from+' to '+recommended});
+      }
+      record.endorsementReview={...record.endorsementReview,status:endorsement,number,by:actor.name,at};
+      record.history.push({at,by:actor.name,action:'Endorsement submitted for PAPD Admin review: '+endorsement+' · '+number+' post(s)'});
     });
   }
   function submitEndorsement() {
-    if(!canEndorse||!validEndorse) return;
+    if(!canEndorse||!readyToEndorse||!validEndorse) return;
     const at=storedAt();
     mutate('Endorsed '+pc.id,pc.id,'National',draft=>{
       const record=draft.papdCases.find(item=>item.id===pc.id);
       if(!fwCanEndorse(record,actor)) return;
       const result=endorsement==='Supported'?'Supported':'Not supported';
-      record.decision={result,number:Number(endorseNumber),comments:'',by:actor.name,at};
+      const currentJob=draft.cases.find(item=>item.id===record.caseId);
+      const approved=Number(endorseNumber);
+      if(!fwEndorsementReady(record,currentJob)||!fwEndorsementNumberValid(endorsement,endorseNumber,fwEndorsementLimit(record,currentJob))) return;
+      record.decision={result,number:approved,comments:endorsementRemarks.trim(),by:actor.name,at};
       record.stage='Certified';
       record.stages.push({stage:'Certified',at,officer:actor.name});
       record.history.push({at,by:actor.name,action:'Endorsement: '+result+' · '+endorseNumber+' post(s)'});
@@ -6557,19 +6812,26 @@ function FwPanels({pc}) {
     form:report&&z(role,'horbat','R')?I.jsx('button',{className:'btn btn--ghost btn--sm fw-link',type:'button',onClick:()=>setShowReport(true),children:'View Form'}):report?.id??'No endorsed BAT form recorded'
   };
   const row=(label,child)=>I.jsxs('div',{className:'fw-field',children:[I.jsx('span',{className:'fw-label',children:label}),child]});
+  const recommendationCountField=()=>I.jsx('input',{className:'fw-number','aria-label':'Number of Positions Recommended',type:'number',
+    min:recommendation==='Not Recommended'?0:1,max:maxRecommendation,step:1,
+    disabled:recommendation==='Not Recommended',value:recommendationNumber,onChange:event=>setRequestedRecommendation(event.target.value)});
   const submit=(text,onClick,disabled)=>I.jsx('div',{className:'form__actions',children:I.jsx('button',{type:'button',className:'btn btn--primary',disabled,onClick,children:text})});
+  const adminSaveNote=record=>role==='papdAdmin'&&record?.at&&record.by&&I.jsx('p',{
+    className:'muted small',children:'Saved by '+record.by+' on '+F(record.at,true)+'.'
+  });
   return I.jsxs(I.Fragment,{children:[
-    z(role,'score','R')&&I.jsxs(V,{id:'score',title:'MYFutureJobs Advertising Verification Checklist',res:'score',children:[
+    z(role,'advertisingVerification','R')&&I.jsxs(V,{id:'score',title:'MYFutureJobs Advertising Verification Checklist',res:'advertisingVerification',children:[
+      adminSaveNote(saved),
       I.jsxs('div',{className:'fw-summary',children:[
         I.jsx('strong',{className:'fw-count',children:nValid+' of '+fwChecks.length+' Valid'}),
-        I.jsx('span',{className:'muted small',children:showDemo?'Demo verification only. These sample selections do not change the issued letter.':'Verify each advertising item and record the number of local candidates where required.'})
+        I.jsx('span',{className:'muted small',children:showDemo?'Demo verification only. These sample selections do not change the issued letter.':canRecommend?'Verify each advertising item and record the number of local candidates where required.':'Review the recorded verification decisions and candidate counts.'})
       ]}),
       I.jsx(za,{caption:'Advertising verification items',rows:fwChecks.map(([key,label],index)=>({key,label,index})),rowKey:item=>item.key,
         columns:[
           {key:'no',header:'No.',sortable:false,value:item=>item.index+1},
           {key:'item',header:'Verification Item',sortable:false,value:item=>item.label},
           {key:'details',header:'Data / Details',sortable:false,value:item=>item.label,render:item=>fwCountKeys.includes(item.key)?
-            canRecommend?I.jsx('input',{type:'number',className:'fw-number','aria-label':item.label,min:0,step:1,value:counts[item.key]??'',onChange:event=>setCounts({...counts,[item.key]:event.target.value})}):fwInteger(counts[item.key])?counts[item.key]:'Not recorded'
+            canRecommend?I.jsx('input',{type:'number',className:'fw-number','aria-label':item.label,min:0,step:1,value:counts[item.key]??'',onChange:event=>setCounts({...counts,[item.key]:event.target.value})}):fwInteger(displayedCounts[item.key])?displayedCounts[item.key]:'Not recorded'
             :details[item.key]},
           {key:'status',header:'Verification Status',sortable:false,value:item=>displayedChecks[item.key]??'',
             render:item=>I.jsx(FwChoice,{label:item.label+' verification status',options:fwItemStatuses,
@@ -6578,26 +6840,32 @@ function FwPanels({pc}) {
       I.jsxs('div',{className:'fw-status-field',children:[
         I.jsx('strong',{className:'fw-label',children:'Advertising Verification Status'}),
         I.jsx(FwChoice,{label:'Advertising Verification Status',
-          options:fwVerificationStatuses,value:displayedVerification,highlight:true,disabled:!canRecommend,onChange:setVerification})
+          options:fwVerificationStatuses,value:displayedVerification,highlight:true,disabled:!canRecommend,onChange:setVerification}),
+        saved?.at&&!displayedVerification&&I.jsx('span',{className:'muted small',children:'Approval pending'})
       ]}),
       canRecommend&&I.jsxs('div',{className:'form__actions fw-save-actions',children:[
         saveMessage&&I.jsx('p',{id:'fw-save-error',className:'fw-save-error',role:'status',children:saveMessage}),
-        I.jsx('button',{type:'button',className:isSaved?'btn btn--ghost':'btn btn--primary','aria-describedby':saveMessage?'fw-save-error':undefined,
-          disabled:!canSaveVerification||isSaved,onClick:saveVerification,children:'Save Verification'})
+        I.jsx('button',{type:'button',className:'btn btn--primary','aria-describedby':saveMessage?'fw-save-error':undefined,
+          disabled:!canSaveVerification,onClick:saveVerification,children:'Save Verification'})
       ]}),
       I.jsx('div',{role:'status','aria-atomic':true,children:showSaveToast
         ?I.jsx('div',{className:'fw-save-toast',children:'Verification saved successfully.'}):null}),
     ]}),
     z(role,'recommendation','R')&&I.jsxs(V,{id:'recommendation',title:'Recommendation',res:'recommendation',children:[
+      adminSaveNote(savedRecommendation),
       I.jsxs('div',{className:'fw-stacked-form',children:[
         I.jsxs('div',{className:'fw-status-field',children:[
           I.jsx('strong',{className:'fw-label',children:'Recommendation Status'}),
           canRecommend||pc.recommendation
             ?I.jsx(FwChoice,{label:'Recommendation Status',options:['Recommended','Not Recommended'],
-              value:canRecommend?recommendation:pc.recommendation.status==='Not recommended'?'Not Recommended':'Recommended',
+              value:canRecommend?recommendation:savedRecommendationStatus,
               highlight:true,disabled:!canRecommend,onChange:setRecommendation})
             :I.jsx('span',{className:'muted',children:'Not submitted'})
         ]}),
+        row('Number of Positions Recommended',canRecommend?I.jsxs('div',{className:'fw-position',children:[
+          recommendationCountField(),
+          I.jsx('span',{className:'muted small',children:'Up to '+maxRecommendation+' positions based on the checklist counts.'})
+        ]}):pc.recommendation?.number??'—'),
         row('Recommending Officer’s Remarks',canRecommend?I.jsx('textarea',{'aria-label':'Recommending Officer’s Remarks',rows:2,maxLength:1000,value:remarks,onChange:event=>setRemarks(event.target.value)}):pc.recommendation?.comments||'—'),
         I.jsxs('div',{className:'fw-meta',children:[
           row('Recommending Officer',canRecommend
@@ -6613,30 +6881,39 @@ function FwPanels({pc}) {
             :pc.recommendation?.date?F(pc.recommendation.date+'T12:00:00'):pc.recommendation?.at?F(pc.recommendation.at):'—')
         ]})
       ]}),
-      role==='recommending'&&pc.stage==='Recommended'&&pc.certifyingOfficerId&&I.jsx('p',{className:'muted small',children:'Sent to '+_r(db,pc.certifyingOfficerId)+' for endorsement.'}),
-      canRecommend&&!readyToRecommend&&I.jsx('p',{className:'muted small',children:'Save an approved advertising verification before submitting a recommendation.'}),
+      canRecommend&&!readyToRecommend&&I.jsx('p',{className:'muted small',children:'Save an approved checklist with a status for each item and consistent candidate counts before submitting a recommendation.'}),
       canRecommend&&submit('Submit Recommendation',submitRecommendation,!canSubmitRecommendation)
     ]}),
-    z(role,'certification','R')&&I.jsxs(V,{id:'certification',title:'Endorsement',res:'certification',children:[
+    z(role,endorsementResource,'R')&&I.jsxs(V,{id:'certification',title:'Endorsement',res:endorsementResource,children:[
+      submittedEndorsement&&I.jsx('p',{className:'muted small',children:'Submitted for PAPD Admin review by '+submittedEndorsement.by+' on '+F(submittedEndorsement.at,true)+'.'}),
       I.jsxs('div',{className:'fw-stacked-form',children:[
         row('Endorsement Status',role==='papdAdmin'
             ?I.jsx('span',{children:papdEndorsementStatus(pc)})
-            :canEndorse||pc.decision
+            :canEditEndorsement||submittedEndorsement||issuedEndorsement
             ?I.jsx(FwChoice,{label:'Endorsement Status',options:['Supported','Not Supported'],
-              value:canEndorse?endorsement:pc.decision.result==='Supported'?'Supported':'Not Supported',
-              highlight:true,disabled:!canEndorse,onChange:setEndorsement})
+              value:canEditEndorsement?endorsement:submittedEndorsement?.status??issuedStatus,
+              highlight:true,disabled:!canEditEndorsement,onChange:setEndorsement})
             :I.jsx('span',{className:'muted',children:'Not submitted'})),
-        row('Number of Positions Recommended',I.jsxs('div',{className:'fw-position',children:[
-          canEndorse?I.jsx('input',{className:'fw-number','aria-label':'Number of Positions Recommended',type:'number',min:0,max:maxEndorse,step:1,disabled:endorsement==='Not Supported',value:endorseNumber,onChange:event=>setPositions(event.target.value)}):
-            pc.recommendation?.number??'—',
+        row('Number of Positions Recommended',canEditEndorsementReview?recommendationCountField():pc.recommendation?.number??'—'),
+        role==='certifying'&&row(canEndorse?'Number of Positions to Endorse':'Number of Positions Endorsed',I.jsxs('div',{className:'fw-position',children:[
+          canEndorse?I.jsx('input',{className:'fw-number','aria-label':'Number of Positions to Endorse',type:'number',
+            min:endorsement==='Not Supported'?0:1,max:maxEndorse,step:1,
+            disabled:endorsement==='Not Supported',value:endorseNumber,onChange:event=>setPositions(event.target.value)}):
+            submittedEndorsement?.number??issuedEndorsement?.number??pc.letter?.numberApproved??'—',
           fwInteger(localFilled)&&I.jsx('span',{className:'muted small',children:'('+localFilled+' position'+(Number(localFilled)===1?' was':'s were')+' filled by local talent)'})
         ]})),
+        role==='certifying'&&row('Endorsing Officer’s Remarks',canEndorse?I.jsx('textarea',{
+          'aria-label':'Endorsing Officer’s Remarks',rows:2,maxLength:1000,value:endorsementRemarks,
+          onChange:event=>setEndorsementRemarks(event.target.value)
+        }):(submittedEndorsement?.comments??issuedEndorsement?.comments)||'—'),
       ]}),
-      I.jsx(PapdRecommendationPreview,{pc,job},pc.id),
-      canEndorse&&submit('Submit Endorsement',()=>setConfirm(true),!validEndorse),
+      canEditEndorsement&&!readyToEndorse&&I.jsx('p',{className:'muted small',children:'Save an approved checklist and submit the recommendation before submitting the endorsement.'}),
+      canEditEndorsementReview&&submit('Submit Endorsement',submitEndorsementReview,
+        !readyToEndorse||!validEndorse||endorsementMatchesSaved),
+      canEndorse&&submit('Submit Endorsement',()=>setConfirm(true),!readyToEndorse||!validEndorse),
       canEndorse&&I.jsx(qi,{open:confirm,title:'Submit endorsement?',message:I.jsx('p',{children:endorsement==='Supported'?'Issue the decision letter for '+endorseNumber+' position(s).':'Issue the rejection letter.'}),confirmLabel:'Submit Endorsement',onConfirm:submitEndorsement,onClose:()=>setConfirm(false)})
     ]}),
-    showDemoAd&&hasDemoAd&&z(role,'score','R')&&I.jsx(Ki,{open:true,title:'Demo Advertisement',onClose:()=>setShowDemoAd(false),
+    showDemoAd&&hasDemoAd&&z(role,'advertisingVerification','R')&&I.jsx(Ki,{open:true,title:'Demo Advertisement',onClose:()=>setShowDemoAd(false),
       children:I.jsx(H,{items:[['Job title',job.title],['Vacancies',job.postsRequested],['Advertised from',F(job.advertStart)],['Advertised until',F(job.advertEnd)]]})}),
     showReport&&report&&job&&z(role,'horbat','R')&&I.jsx(Rec04PapdReport,{papdCase:pc,job,report,db,interviews,close:()=>setShowReport(false)})
   ]});
@@ -6652,8 +6929,10 @@ function expatEndorsementLimit(pc,job) {
 }
 function papdEndorsementStatus(pc) {
   if(pc.exemption?.exempt||pc.stage==='Exempt') return 'Not applicable';
+  if(pc.hiringType==='Foreign worker'&&pc.endorsementReview?.status) return pc.endorsementReview.status;
   if(pc.decision?.result==='Supported') return 'Supported';
   if(pc.decision?.result?.toLowerCase()==='not supported') return 'Not Supported';
+  if(pc.hiringType==='Expatriate'&&pc.endorsementReview?.status) return pc.endorsementReview.status;
   return pc.stage==='Recommended'?'Pending endorsement':'Not submitted';
 }
 function papdEndorsementTone(status) {
@@ -6736,6 +7015,189 @@ function ExpatEndorsement({pc}) {
     pc.stage==='Letter issued'&&I.jsx(PapdEndorsedPositions,{pc})
   ]});
 }
+const expatAssessmentCriteria = [
+  { key:'salary', label:'Salary Offered', weight:25 },
+  { key:'interview', label:'Interview Activities', weight:25 },
+  { key:'loe', label:'Loss of Employment (LOE)', weight:20 },
+  { key:'technology', label:'Technology Expertise / Industry Needs', weight:10 },
+  { key:'specialSkills', label:'Special Skills / Certification (Industry & COL)', weight:10 },
+  { key:'experience', label:'Industry Experience', weight:10 },
+];
+const expatAssessmentThreshold = 80;
+const expatDemoCaseId = 'PAPD-DEMO-EXPAT';
+const expatDemoScores = { salary:25, interview:20, loe:14, technology:9, specialSkills:8, experience:9 };
+const expatLanguages = ['Malay','English','Mandarin','Tamil','Japanese','Korean','Other'];
+
+function expatCanReview(pc, actor) {
+  return pc?.hiringType==='Expatriate'&&!pc.exemption?.exempt&&
+    ['Assigned','Recommended','Certified','Letter issued'].includes(pc.stage)&&actor.role==='recommending'&&
+    actor.papdOfficerId===pc.recommendingOfficerId&&z(actor.role,'expatAssessment','U')&&z(actor.role,'recommendation','U');
+}
+function expatAssessmentFromScores(scores) {
+  let total=0;
+  for(const { key, weight } of expatAssessmentCriteria) {
+    const score=scores[key];
+    if(!fwInteger(score)||Number(score)>weight) return null;
+    total+=Number(score);
+  }
+  return {total,result:total>expatAssessmentThreshold?'Approved':'Not Approved'};
+}
+function expatRecommendationStatus(status, number, postsAsked) {
+  if(status==='Not Recommended') return 'Not recommended';
+  return number<postsAsked?'Recommended with fewer posts':'Recommended';
+}
+function ExpatDetails({ items, recommendation = false }) {
+  return I.jsx('div',{className:recommendation?'field expat-details expat-recommendation':'field expat-details',
+    children:I.jsx(H,{items})});
+}
+function ExpatReview({ pc, job }) {
+  const actor=R(), {db,mutate}=L();
+  const editable=expatCanReview(pc,actor);
+  const canEnterEndorsement=editable&&z(actor.role,'expatEndorsementReview','U');
+  const assessment=pc.expatAssessment;
+  const recommendation=pc.recommendation;
+  const endorsement=pc.endorsementReview;
+  const storedLanguage=assessment?.language??pc.languages?.[0]??job?.languages?.[0]??'';
+  const storedProject=assessment ? assessment.governmentProject : pc.governmentProject??job?.governmentProject;
+  const storedProjectOption=storedProject===true?'Yes':storedProject===false?'No':'';
+  const savedRecommendationStatus=recommendation?(recommendation.status?.toLowerCase()==='not recommended'?'Not Recommended':'Recommended'):'';
+  const [language,setLanguage]=v.useState(storedLanguage);
+  const [governmentProject,setGovernmentProject]=v.useState(storedProjectOption);
+  const [scores,setScores]=v.useState(assessment?.scores??{});
+  const [recommendationStatus,setRecommendationStatus]=v.useState(savedRecommendationStatus);
+  const [remarks,setRemarks]=v.useState(recommendation?.comments??'');
+  const issuedStatus=pc.decision?(pc.decision.result==='Supported'?'Supported':'Not Supported'):'';
+  const [endorsementStatus,setEndorsementStatus]=v.useState(endorsement?.status??issuedStatus);
+  const [requestedPositions,setRequestedPositions]=v.useState(recommendation?.number??null);
+  const maxPositions=fwPositionLimit(pc,job);
+  const count=recommendationStatus==='Not Recommended'?0:requestedPositions??maxPositions;
+  const validCount=recommendationStatus==='Not Recommended'||(recommendationStatus==='Recommended'&&
+    fwInteger(count)&&Number(count)>0&&Number(count)<=maxPositions);
+  const computed=expatAssessmentFromScores(editable?scores:assessment?.scores??{});
+  const assessmentSaved=Boolean(assessment)&&language===storedLanguage&&governmentProject===storedProjectOption&&
+    expatAssessmentCriteria.every(({key})=>fwInteger(scores[key])&&Number(scores[key])===assessment.scores?.[key]);
+  const recommendationDetailsSaved=Boolean(recommendation)&&recommendationStatus===savedRecommendationStatus&&
+    remarks.trim()===(recommendation.comments??'').trim();
+  const recommendationSaved=recommendationDetailsSaved&&Number(count)===recommendation.number;
+  const reviewNumber=endorsementStatus==='Not Supported'?0:Number(count);
+  const endorsementSaved=Boolean(endorsement)&&endorsement.status===endorsementStatus&&endorsement.number===reviewNumber&&recommendationSaved;
+  const canSubmitRecommendation=editable&&Boolean(computed)&&validCount&&Boolean(remarks.trim())&&
+    (!assessmentSaved||!recommendationSaved);
+  const canSubmitEndorsement=canEnterEndorsement&&assessmentSaved&&recommendationDetailsSaved&&validCount&&
+    fwEndorsementNumberValid(endorsementStatus,reviewNumber,maxPositions)&&!endorsementSaved;
+
+  function submitRecommendation() {
+    if(!canSubmitRecommendation) return;
+    const at=new Date().toISOString();
+    mutate('Submitted expatriate assessment and recommendation for '+pc.id,pc.id,'National',draft=>{
+      const record=draft.papdCases.find(item=>item.id===pc.id);
+      if(!expatCanReview(record,actor)) return;
+      const currentJob=draft.cases.find(item=>item.id===record.caseId);
+      const number=Number(count);
+      if(number>fwPositionLimit(record,currentJob)) return;
+      record.expatAssessment={language,governmentProject:governmentProject==='Yes'?true:governmentProject==='No'?false:null,
+        scores:Object.fromEntries(expatAssessmentCriteria.map(({key})=>[key,Number(scores[key])])),
+        ...computed,by:actor.name,at};
+      const status=expatRecommendationStatus(recommendationStatus,number,record.postsAsked);
+      record.recommendation={status,number,comments:remarks.trim(),by:actor.name,officerId:actor.papdOfficerId,date:at.slice(0,10),at};
+      delete record.endorsementReview;
+      if(record.stage==='Assigned') {
+        const officer=fwCertifier(draft,record,actor);
+        record.certifyingOfficerId=officer?.id;
+        record.stage='Recommended';
+        record.stages.push({stage:'Recommended',at,officer:officer?.name??actor.name});
+      }
+      record.history.push({at,by:actor.name,action:`Expatriate assessment: ${computed.total}/100 (${computed.result}). Recommendation: ${status} · ${number} position(s)`});
+    });
+  }
+  function submitEndorsement() {
+    if(!canSubmitEndorsement) return;
+    const at=new Date().toISOString();
+    mutate('Submitted expatriate endorsement for PAPD Admin review on '+pc.id,pc.id,'National',draft=>{
+      const record=draft.papdCases.find(item=>item.id===pc.id);
+      if(!expatCanReview(record,actor)||!z(actor.role,'expatEndorsementReview','U')||
+          record.expatAssessment?.at!==assessment.at||record.recommendation?.at!==recommendation.at) return;
+      const currentJob=draft.cases.find(item=>item.id===record.caseId);
+      const limit=fwPositionLimit(record,currentJob);
+      const recommended=Number(count);
+      if(recommended>limit||!fwEndorsementNumberValid(endorsementStatus,reviewNumber,limit)) return;
+      if(recommended!==record.recommendation.number) {
+        Object.assign(record.recommendation,{
+          number:recommended,status:expatRecommendationStatus(recommendationStatus,recommended,record.postsAsked),by:actor.name,at
+        });
+      }
+      record.endorsementReview={status:endorsementStatus,number:reviewNumber,by:actor.name,at};
+      record.history.push({at,by:actor.name,action:`Expatriate endorsement submitted for PAPD Admin review: ${endorsementStatus} · ${reviewNumber} position(s)`});
+    });
+  }
+
+  const dropdown=(label,value,options,onChange)=>I.jsxs('select',{'aria-label':label,value,onChange:event=>onChange(event.target.value),children:[
+    I.jsx('option',{value:'',children:'Select '+label.toLowerCase()}),...options.map(option=>I.jsx('option',{value:option,children:option},option))
+  ]});
+  const submit=(label,onClick,disabled)=>I.jsx('div',{className:'form__actions',children:I.jsx('button',{
+    type:'button',className:'btn btn--primary',onClick,disabled,children:label
+  })});
+  const scoreTable=I.jsx(za,{caption:'Expatriate assessment criteria',rows:expatAssessmentCriteria,rowKey:criterion=>criterion.key,columns:[
+    {key:'order',header:'No.',sortable:false,value:criterion=>expatAssessmentCriteria.indexOf(criterion)+1},
+    {key:'label',header:'Criterion',sortable:false,value:criterion=>criterion.label},
+    {key:'weight',header:'Weightage',sortable:false,value:criterion=>criterion.weight+'%'},
+    {key:'score',header:'Score',sortable:false,value:criterion=>assessment?.scores?.[criterion.key]??'—',
+      render:criterion=>editable?I.jsx('div',{className:'field expat-score-input',children:I.jsx('input',{
+        'aria-label':criterion.label+' Score',type:'number',min:0,max:criterion.weight,step:1,value:scores[criterion.key]??'',
+        onChange:event=>setScores({...scores,[criterion.key]:event.target.value})
+      })}):assessment?.scores?.[criterion.key]??'—'},
+  ]});
+  const languageChoices=[...new Set([...expatLanguages,...(pc.languages??[]),...(job?.languages??[]),storedLanguage].filter(Boolean))];
+  const localFilled=job?.postsFilledLocally;
+  const displayedEndorsement=endorsement?.status??issuedStatus;
+  return I.jsxs(I.Fragment,{children:[
+    I.jsx(V,{id:'indicators',title:'Indicators',res:'expatAssessment',children:I.jsx(ExpatDetails,{items:[
+      ['Language',editable?dropdown('Language',language,languageChoices,setLanguage):storedLanguage||'—'],
+      ['Government Project',editable?dropdown('Government Project',governmentProject,['Yes','No'],setGovernmentProject):storedProjectOption||'—'],
+    ]})}),
+    I.jsxs(V,{id:'score',title:'Assessment Score',res:'expatAssessment',children:[
+      scoreTable,
+      I.jsxs('div',{className:'expat-assessment-total','aria-live':'polite',children:[
+        I.jsx('strong',{children:'Total Score'}),I.jsx('strong',{children:computed?`${computed.total} / 100`:'— / 100'}),
+      ]}),
+      I.jsx(ExpatDetails,{items:[
+        ['Assessment Result',computed?.result??'—']
+      ]}),
+      editable&&I.jsx('p',{className:'muted small',children:'Scores above 80 out of 100 are approved.'}),
+    ]}),
+    I.jsxs(V,{id:'recommendation',title:'Recommendation',res:'recommendation',children:[
+      I.jsx(ExpatDetails,{recommendation:true,items:[
+        ['Recommendation Status',editable?I.jsx(FwChoice,{label:'Recommendation Status',options:['Recommended','Not Recommended'],
+          value:recommendationStatus,onChange:setRecommendationStatus,highlight:true}):savedRecommendationStatus||'Not submitted'],
+        ['Recommending Officer’s Remarks',editable?I.jsx('textarea',{'aria-label':'Recommending Officer’s Remarks',rows:2,
+          maxLength:1000,value:remarks,onChange:event=>setRemarks(event.target.value)}):I.jsx('span',{
+          className:'expat-remarks',children:recommendation?.comments||'—'
+        })]
+      ]}),
+      editable&&(!assessmentSaved||!recommendationSaved)&&I.jsx('p',{className:'muted small',
+        children:'Submit the recommendation to save the indicators and assessment.'}),
+      editable&&submit('Submit Recommendation',submitRecommendation,!canSubmitRecommendation),
+    ]}),
+    I.jsxs(V,{id:'certification',title:'Endorsement',res:'expatEndorsementReview',children:[
+      I.jsx(ExpatDetails,{items:[
+        ['Endorsement Status',canEnterEndorsement?I.jsx(FwChoice,{label:'Endorsement Status',options:['Supported','Not Supported'],
+          value:endorsementStatus,onChange:setEndorsementStatus,highlight:true}):displayedEndorsement||'Not submitted'],
+        ['Number of Positions Recommended',I.jsxs('div',{className:'fw-position expat-position',children:[
+          canEnterEndorsement?I.jsx('input',{type:'number','aria-label':'Number of Positions Recommended',value:count,
+            min:recommendationStatus==='Not Recommended'?0:1,max:maxPositions,step:1,disabled:recommendationStatus==='Not Recommended',
+            onChange:event=>setRequestedPositions(event.target.value)}):recommendation?.number??'—',
+          fwInteger(localFilled)&&I.jsx('span',{className:'muted small',children:`(${localFilled} ${Number(localFilled)===1?'position was':'positions were'} filled by local talent)`}),
+        ]})]
+      ]}),
+      endorsement&&I.jsx('p',{className:'muted small',children:`Submitted for PAPD Admin review by ${endorsement.by} on ${F(endorsement.at,true)}.`}),
+      canEnterEndorsement&&(!assessmentSaved||!recommendationDetailsSaved)&&I.jsx('p',{className:'muted small',
+        children:'Submit the recommendation and assessment before submitting the endorsement.'}),
+      canEnterEndorsement&&submit('Submit Endorsement',submitEndorsement,!canSubmitEndorsement),
+      actor.role==='papdAdmin'&&pc.stage==='Letter issued'&&I.jsx(PapdEndorsedPositions,{pc}),
+    ]}),
+  ]});
+}
+
 function ExpatAdminAssessment({pc,job,role}) {
   const score=pc.score;
   const recommendation=pc.recommendation;
@@ -6769,7 +7231,7 @@ function ExpatAdminAssessment({pc,job,role}) {
   const shownEndorsement=!pc.decision&&sampleApproved!==null
     ?(sampleApproved>0?'Supported':'Not Supported')+' (sample; not submitted)':endorsementStatus;
   return I.jsxs(I.Fragment,{children:[
-    z(role,'papdCase','R')&&I.jsx(V,{id:'indicators',title:'Indicators',res:'papdCase',children:I.jsx(H,{items:[
+    z(role,'papdCase','R')&&I.jsx(V,{id:'indicators',title:'Indicators',res:'papdCase',children:I.jsx(ExpatDetails,{items:[
       ['Language',languages?.length?languages.join(', '):'Not recorded'],
       ['Government Project',yesNo]
     ]})}),
@@ -6781,16 +7243,19 @@ function ExpatAdminAssessment({pc,job,role}) {
           {key:'weight',header:'Weightage',value:row=>Number.isFinite(score.weights?.[row.key])?score.weights[row.key]+'%':'—',sortable:false},
           {key:'score',header:'Score',value:row=>scoreText(score.points?.[row.key]*score.weights?.[row.key]/100),sortable:false}
         ]}),
-        I.jsx(H,{items:[['Total Score',scoreText(score.total)==='—'?'—':scoreText(score.total)+' / 100'],['Assessment Result',assessmentResult]]})
+        I.jsx(ExpatDetails,{items:[
+          ['Total Score',scoreText(score.total)==='—'?'—':scoreText(score.total)+' / 100'],
+          ['Assessment Result',assessmentResult]
+        ]})
       ]}):I.jsx('p',{className:'muted',children:'No assessment score recorded.'})
     ]}),
-    live&&z(role,'recommendation','R')&&I.jsx(V,{id:'recommendation',title:'Recommendation',res:'recommendation',children:I.jsx(H,{items:[
-      ['Recommendation Status',recommendationStatus],
-      ['Number of Positions Recommended',recommendedCount],
-      ['Recommending Officer’s Remarks',recommendationRemarks]
-    ]})}),
+    live&&z(role,'recommendation','R')&&I.jsx(V,{id:'recommendation',title:'Recommendation',res:'recommendation',
+      children:I.jsx(ExpatDetails,{recommendation:true,items:[
+        ['Recommendation Status',recommendationStatus],
+        ['Recommending Officer’s Remarks',I.jsx('span',{className:'expat-remarks',children:recommendationRemarks})]
+      ]})}),
     live&&z(role,'certification','R')&&I.jsxs(V,{id:'certification',title:'Endorsement',res:'certification',children:[
-      I.jsx(H,{items:[
+      I.jsx(ExpatDetails,{items:[
         ['Endorsement Status',shownEndorsement],
         ['Number of Positions Recommended',recommendedCount],
         ['Positions Approved',pc.letter?count(pc.letter.numberApproved):!pc.decision&&sampleApproved!==null?sampleApproved+' (sample)':'—'],
@@ -6801,7 +7266,13 @@ function ExpatAdminAssessment({pc,job,role}) {
     ]})
   ]});
 }
-function Ha(){let{id:e}=bt(),t=R(),{db:n}=L(),r=Ar(n,t).find(t=>t.id===e);if(!r)return(0,I.jsxs)(`div`,{className:`card no-access`,children:[(0,I.jsx)(`h1`,{children:`Case Not in Your Work Basket`}),(0,I.jsxs)(`p`,{className:`muted`,children:[e,` is not assigned to you. If it was reassigned, its history keeps your actions.`]}),(0,I.jsx)(Pn,{to:`/app/papd`,className:`btn btn--ghost`,children:`Back to work basket`})]});let i=t.role,a=n.cases.find(e=>e.id===r.caseId),fw=r.hiringType===`Foreign worker`&&!r.exemption.exempt,ea=i===`papdAdmin`&&r.hiringType===`Expatriate`,o=[z(i,`papdIntake`,`R`)&&[`intake`,`Intake`],z(i,`papdCase`,`R`)&&[`case`,`Case and employer`],z(i,`interview`,`R`)&&[`interviews`,`Interviews & form`],ea&&z(i,`papdCase`,`R`)&&[`indicators`,`Indicators`],z(i,`score`,`R`)&&(fw||r.score||ea&&!r.exemption.exempt)&&[`score`,fw?`Advertising Verification`:ea?`Assessment Score`:`Score`],z(i,`recommendation`,`R`)&&!r.exemption.exempt&&[`recommendation`,`Recommendation`],z(i,`certification`,`R`)&&!r.exemption.exempt&&[`certification`,(fw||r.hiringType===`Expatriate`)?`Endorsement`:`Certification`],(z(i,`letter`,`R`)||z(i,`handoff`,`R`))&&[`letter`,`Letter & hand-off`],z(i,`stageRecord`,`R`)&&[`time`,`Processing time`],z(i,`correctionHistory`,`R`)&&[`corrections`,`Corrections`],[`history`,`Case history`]].filter(Boolean);return(0,I.jsxs)(I.Fragment,{children:[(0,I.jsxs)(`nav`,{className:`crumbs`,"aria-label":`Breadcrumb`,children:[(0,I.jsx)(Pn,{to:`/app/papd`,children:i===`papdAdmin`?`Admin Work Basket`:`My Work Basket`}),(0,I.jsx)(`span`,{"aria-hidden":`true`,children:` / `}),(0,I.jsx)(`span`,{"aria-current":`page`,children:r.id})]}),(0,I.jsxs)(`div`,{className:`page-head`,children:[(0,I.jsxs)(`div`,{children:[(0,I.jsx)(`h1`,{children:r.jobTitle}),(0,I.jsxs)(`p`,{className:`muted`,children:[tr(n,a.employerId),` · `,r.id,` · `,r.hiringType,` · `,r.postsAsked,` post(s) asked`]})]}),(0,I.jsxs)(`div`,{className:`page-head__actions`,children:[(0,I.jsx)(B,{tone:Mr(r.stage),children:r.stage}),Or(r)!==`—`&&(0,I.jsx)(B,{tone:`neutral`,children:Or(r)}),Dr(r,n.settings)&&(0,I.jsx)(B,{tone:`red`,children:`Past review target`})]})]}),(0,I.jsx)(`nav`,{className:`tabs`,"aria-label":`Sections on this page`,children:o.map(([e,t])=>(0,I.jsx)(`a`,{href:`#${e}`,children:na(t)},e))}),z(i,`papdIntake`,`R`)&&(0,I.jsx)(Ua,{pc:r}),z(i,`papdCase`,`R`)&&(0,I.jsx)(qa,{pc:r}),z(i,`interview`,`R`)&&(0,I.jsx)(Xa,{pc:r}),ea?I.jsx(ExpatAdminAssessment,{pc:r,job:a,role:i},r.id):fw?I.jsx(FwPanels,{pc:r},r.id):I.jsxs(I.Fragment,{children:[z(i,`score`,`R`)&&r.score&&(0,I.jsx)(Za,{pc:r}),z(i,`recommendation`,`R`)&&!r.exemption.exempt&&(0,I.jsx)(Qa,{pc:r}),z(i,`certification`,`R`)&&!r.exemption.exempt&&(r.hiringType===`Expatriate`?I.jsx(ExpatEndorsement,{pc:r},r.id):(0,I.jsx)(eo,{pc:r}))]}),(z(i,`letter`,`R`)||z(i,`handoff`,`R`))&&(0,I.jsx)(no,{pc:r}),z(i,`stageRecord`,`R`)&&(0,I.jsx)(io,{pc:r}),z(i,`correctionHistory`,`R`)&&(0,I.jsx)(Ya,{pc:r}),(0,I.jsx)(V,{id:`history`,title:`Case history`,children:(0,I.jsx)(`ul`,{className:`log`,children:[...r.history].reverse().map((e,t)=>(0,I.jsxs)(`li`,{children:[(0,I.jsx)(`time`,{dateTime:e.at,children:F(e.at,!0)}),(0,I.jsxs)(`span`,{children:[(0,I.jsx)(`strong`,{children:e.by}),` — `,e.action]})]},t))})})]})}function Ua({pc:e}){let t=R(),{db:n}=L(),[r,i]=(0,v.useState)(!1),a=z(t.role,`papdAssignment`,`U`)&&e.stage===`Assigned`;return(0,I.jsxs)(V,{id:`intake`,title:`Intake and exemption check`,res:`papdIntake`,actions:a&&(0,I.jsx)(`button`,{type:`button`,className:`btn btn--ghost btn--sm`,onClick:()=>i(!0),children:`Reassign officer`}),children:[(0,I.jsx)(H,{items:[[`PAPD reference`,e.id],[`Date received`,F(e.receivedAt,!0)],[`Exemption result`,(0,I.jsx)(B,{tone:e.exemption.exempt?`grey`:`blue`,children:e.exemption.exempt?`Exempt`:`Not exempt`},`x`)],[`Rule applied`,e.exemption.rule],...z(t.role,`papdAssignment`,`R`)?[[`Recommending Officer`,_r(n,e.recommendingOfficerId)]]:[]]}),e.exemption.exempt&&(0,I.jsx)(`p`,{className:`note note--warn`,children:`PAPD is not needed. The employer was notified and directed to XpatGateway; no PAPD letter is issued.`}),a&&(0,I.jsx)(Wa,{pc:e,open:r,onClose:()=>i(!1)})]})}function Wa({pc:e,open:t,onClose:n}){let r=R(),{db:i,mutate:a}=L(),[o,s]=(0,v.useState)(``),c=i.papdOfficers.filter(t=>t.title===`Recommending Officer`&&t.id!==e.recommendingOfficerId);return(0,I.jsx)(Ki,{open:t,title:`Reassign Recommending Officer`,subtitle:`${e.id} · now with ${_r(i,e.recommendingOfficerId)}`,onClose:n,children:(0,I.jsxs)(`form`,{className:`form`,onSubmit:t=>{t.preventDefault();let i=new Date().toISOString();a(`Reassigned ${e.id}`,e.id,`National`,t=>{let n=t.papdCases.find(t=>t.id===e.id),a=_r(t,n.recommendingOfficerId),s=_r(t,o);n.recommendingOfficerId=o,n.stages.push({stage:`Assigned`,at:i,officer:s}),n.history.push({at:i,by:r.name,action:`Reassigned from ${a} to ${s}`})}),s(``),n()},children:[(0,I.jsxs)(`fieldset`,{className:`check-list`,children:[(0,I.jsx)(`legend`,{className:`field__label`,children:`New Recommending Officer`}),c.map(e=>{let t=mr(e);return(0,I.jsxs)(`label`,{className:`officer-option`,children:[(0,I.jsx)(`input`,{type:`radio`,name:`to`,required:!0,value:e.id,checked:o===e.id,disabled:t,onChange:()=>s(e.id),"data-autofocus":o===``&&!t||void 0}),(0,I.jsxs)(`span`,{children:[(0,I.jsx)(`strong`,{children:e.name}),` · `,e.area,(0,I.jsxs)(`span`,{className:`muted small`,children:[` · `,hr(i,e.id),` open case(s)`,t?` · on leave until ${F(e.leaveTo)}`:``]})]})]},e.id)})]}),(0,I.jsx)(`p`,{className:`muted small`,children:`Officers on leave cannot be chosen. The move is kept in the case history and the stage records.`}),(0,I.jsxs)(`div`,{className:`form__actions`,children:[(0,I.jsx)(`button`,{type:`button`,className:`btn btn--ghost`,onClick:n,children:`Cancel`}),(0,I.jsx)(`button`,{type:`submit`,className:`btn btn--primary`,children:`Reassign`})]})]})})}var Ga=[`Job title`,`Posts asked`,`Language requirement`,`Employer address`,`Employer contact`];function Ka(e,t){switch(t){case`Job title`:return e.jobTitle;case`Posts asked`:return String(e.postsAsked);case`Language requirement`:return e.languages.join(`, `);case`Employer address`:return e.employerAddress;case`Employer contact`:return e.employerContact}}
+function Ha(){let{id:e}=bt(),t=R(),{db:n}=L(),r=Ar(n,t).find(t=>t.id===e);if(!r)return(0,I.jsxs)(`div`,{className:`card no-access`,children:[(0,I.jsx)(`h1`,{children:`Case Not in Your Work Basket`}),(0,I.jsxs)(`p`,{className:`muted`,children:[e,` is not assigned to you. If it was reassigned, its history keeps your actions.`]}),(0,I.jsx)(Pn,{to:`/app/papd`,className:`btn btn--ghost`,children:`Back to work basket`})]});let i=t.role,a=n.cases.find(e=>e.id===r.caseId),fw=r.hiringType===`Foreign worker`&&!r.exemption.exempt,ea=i===`papdAdmin`&&r.hiringType===`Expatriate`,expatReview=r.hiringType===`Expatriate`&&!r.exemption.exempt&&
+(i===`recommending`||ea&&Boolean(r.expatAssessment||r.id===expatDemoCaseId)),o=[z(i,`papdIntake`,`R`)&&[`intake`,`Intake`],z(i,`papdCase`,`R`)&&[`case`,`Case and employer`],z(i,`interview`,`R`)&&[`interviews`,`Interviews & form`],(expatReview||ea&&z(i,`papdCase`,`R`))&&[`indicators`,`Indicators`],(fw ? z(i,`advertisingVerification`,`R`):expatReview||z(i,`score`,`R`)&&(r.score||ea&&!r.exemption.exempt))&&[`score`,fw?`Advertising Verification`:expatReview||ea?`Assessment Score`:`Score`],z(i,`recommendation`,`R`)&&!r.exemption.exempt&&[`recommendation`,`Recommendation`],(z(i,`certification`,`R`)||fw&&z(i,`fwEndorsementReview`,`R`)||expatReview&&z(i,`expatEndorsementReview`,`R`))&&!r.exemption.exempt&&[`certification`,(fw||r.hiringType===`Expatriate`)?`Endorsement`:`Certification`],(z(i,`letter`,`R`)||z(i,`handoff`,`R`))&&[`letter`,`Letter & hand-off`],z(i,`stageRecord`,`R`)&&[`time`,`Processing time`],z(i,`correctionHistory`,`R`)&&[`corrections`,`Corrections`],[`history`,`Case history`]].filter(Boolean);return(0,I.jsxs)(I.Fragment,{children:[(0,I.jsxs)(`nav`,{className:`crumbs`,"aria-label":`Breadcrumb`,children:[(0,I.jsx)(Pn,{to:`/app/papd`,children:i===`papdAdmin`?`Admin Work Basket`:`My Work Basket`}),(0,I.jsx)(`span`,{"aria-hidden":`true`,children:` / `}),(0,I.jsx)(`span`,{"aria-current":`page`,children:r.id})]}),(0,I.jsxs)(`div`,{className:`page-head`,children:[(0,I.jsxs)(`div`,{children:[(0,I.jsx)(`h1`,{children:r.jobTitle}),(0,I.jsxs)(`p`,{className:`muted`,children:[tr(n,a.employerId),` · `,r.id,` · `,r.hiringType,` · `,r.postsAsked,` post(s) asked`]})]}),(0,I.jsxs)(`div`,{className:`page-head__actions`,children:[(0,I.jsx)(B,{tone:Mr(r.stage),children:r.stage}),Or(r)!==`—`&&(0,I.jsx)(B,{tone:`neutral`,children:Or(r)}),Dr(r,n.settings)&&(0,I.jsx)(B,{tone:`red`,children:`Past review target`})]})]}),fw && I.jsx(FwWorkflowNote, { pc: r, actor: t, db: n }),
+I.jsx('nav', { className: 'tabs', 'aria-label': 'Sections on this page', children: o.map(([id, label]) =>
+  I.jsx('a', { href: '#' + id, onClick: event => {
+    event.preventDefault();
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, children: na(label) }, id)) }),z(i,`papdIntake`,`R`)&&(0,I.jsx)(Ua,{pc:r}),z(i,`papdCase`,`R`)&&(0,I.jsx)(qa,{pc:r}),z(i,`interview`,`R`)&&(0,I.jsx)(Xa,{pc:r}),expatReview?I.jsx(ExpatReview,{pc:r,job:a},r.id):ea?I.jsx(ExpatAdminAssessment,{pc:r,job:a,role:i},r.id):fw?I.jsx(FwPanels,{pc:r},r.id):I.jsxs(I.Fragment,{children:[z(i,`score`,`R`)&&r.score&&(0,I.jsx)(Za,{pc:r}),z(i,`recommendation`,`R`)&&!r.exemption.exempt&&(0,I.jsx)(Qa,{pc:r}),z(i,`certification`,`R`)&&!r.exemption.exempt&&(r.hiringType===`Expatriate`?I.jsx(ExpatEndorsement,{pc:r},r.id):(0,I.jsx)(eo,{pc:r}))]}),(z(i,`letter`,`R`)||z(i,`handoff`,`R`))&&(0,I.jsx)(no,{pc:r}),z(i,`stageRecord`,`R`)&&(0,I.jsx)(io,{pc:r}),z(i,`correctionHistory`,`R`)&&(0,I.jsx)(Ya,{pc:r}),(0,I.jsx)(V,{id:`history`,title:`Case history`,children:(0,I.jsx)(`ul`,{className:`log`,children:[...r.history].reverse().map((e,t)=>(0,I.jsxs)(`li`,{children:[(0,I.jsx)(`time`,{dateTime:e.at,children:F(e.at,!0)}),(0,I.jsxs)(`span`,{children:[(0,I.jsx)(`strong`,{children:e.by}),` — `,e.action]})]},t))})})]})}function Ua({pc:e}){let t=R(),{db:n}=L(),[r,i]=(0,v.useState)(!1),a=z(t.role,`papdAssignment`,`U`)&&e.stage===`Assigned`;return(0,I.jsxs)(V,{id:`intake`,title:`Intake and exemption check`,res:`papdIntake`,actions:a&&(0,I.jsx)(`button`,{type:`button`,className:`btn btn--ghost btn--sm`,onClick:()=>i(!0),children:`Reassign officer`}),children:[(0,I.jsx)(H,{items:[[`PAPD reference`,e.id],[`Date received`,F(e.receivedAt,!0)],[`Exemption result`,(0,I.jsx)(B,{tone:e.exemption.exempt?`grey`:`blue`,children:e.exemption.exempt?`Exempt`:`Not exempt`},`x`)],[`Rule applied`,e.exemption.rule],...z(t.role,`papdAssignment`,`R`)?[[`Recommending Officer`,_r(n,e.recommendingOfficerId)]]:[]]}),e.exemption.exempt&&(0,I.jsx)(`p`,{className:`note note--warn`,children:`PAPD is not needed. The employer was notified and directed to XpatGateway; no PAPD letter is issued.`}),a&&(0,I.jsx)(Wa,{pc:e,open:r,onClose:()=>i(!1)})]})}function Wa({pc:e,open:t,onClose:n}){let r=R(),{db:i,mutate:a}=L(),[o,s]=(0,v.useState)(``),c=i.papdOfficers.filter(t=>t.title===`Recommending Officer`&&t.id!==e.recommendingOfficerId);return(0,I.jsx)(Ki,{open:t,title:`Reassign Recommending Officer`,subtitle:`${e.id} · now with ${_r(i,e.recommendingOfficerId)}`,onClose:n,children:(0,I.jsxs)(`form`,{className:`form`,onSubmit:t=>{t.preventDefault();let i=new Date().toISOString();a(`Reassigned ${e.id}`,e.id,`National`,t=>{let n=t.papdCases.find(t=>t.id===e.id),a=_r(t,n.recommendingOfficerId),s=_r(t,o);n.recommendingOfficerId=o,n.stages.push({stage:`Assigned`,at:i,officer:s}),n.history.push({at:i,by:r.name,action:`Reassigned from ${a} to ${s}`})}),s(``),n()},children:[(0,I.jsxs)(`fieldset`,{className:`check-list`,children:[(0,I.jsx)(`legend`,{className:`field__label`,children:`New Recommending Officer`}),c.map(e=>{let t=mr(e);return(0,I.jsxs)(`label`,{className:`officer-option`,children:[(0,I.jsx)(`input`,{type:`radio`,name:`to`,required:!0,value:e.id,checked:o===e.id,disabled:t,onChange:()=>s(e.id),"data-autofocus":o===``&&!t||void 0}),(0,I.jsxs)(`span`,{children:[(0,I.jsx)(`strong`,{children:e.name}),` · `,e.area,(0,I.jsxs)(`span`,{className:`muted small`,children:[` · `,hr(i,e.id),` open case(s)`,t?` · on leave until ${F(e.leaveTo)}`:``]})]})]},e.id)})]}),(0,I.jsx)(`p`,{className:`muted small`,children:`Officers on leave cannot be chosen. The move is kept in the case history and the stage records.`}),(0,I.jsxs)(`div`,{className:`form__actions`,children:[(0,I.jsx)(`button`,{type:`button`,className:`btn btn--ghost`,onClick:n,children:`Cancel`}),(0,I.jsx)(`button`,{type:`submit`,className:`btn btn--primary`,children:`Reassign`})]})]})})}var Ga=[`Job title`,`Posts asked`,`Language requirement`,`Employer address`,`Employer contact`];function Ka(e,t){switch(t){case`Job title`:return e.jobTitle;case`Posts asked`:return String(e.postsAsked);case`Language requirement`:return e.languages.join(`, `);case`Employer address`:return e.employerAddress;case`Employer contact`:return e.employerContact}}
 function papdWorkforceSummary(pc,employer) {
   const demo=pc.id==='PAPD-2026-00027'&&pc.caseId==='RC-2026-000341';
   const sample=demo?{localWorkers:8,foreignWorkers:4}:null;
