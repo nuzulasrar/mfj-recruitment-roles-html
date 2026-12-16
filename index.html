@@ -10420,7 +10420,7 @@ function JourneyIdentity({ profile, record, desktop = false }) {
         facts([
           ['Referral source', profile.source], ['Residential state', profile.state],
           ['Highest education', profile.education], ['Preferred industry', profile.industry],
-          ['Experience', profile.experience], ['Expected salary', profile.salary],
+          ['Experience', profile.experience],
           ...(!desktop ? [['Profile completeness', completeness, true]] : []),
         ]),
       ] }),
