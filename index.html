@@ -546,7 +546,7 @@
     .mfj-metrics .stat__label { padding-right:2rem; min-block-size:1.9rem; }
     .mfj-metrics .stat__value { font-size:1.5rem; }
     .mfj-overview h3 { font-size:1rem; margin-top:.4rem; }
-    .mfj-lifecycle { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); row-gap:1rem; }
+    .mfj-lifecycle { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(0,1fr)); row-gap:1rem; }
     .mfj-lifecycle li { min-width:0; position:relative; display:flex; align-items:center; flex-direction:column; gap:.2rem; padding:0 .25rem; text-align:center; font-size:.8rem; color:var(--muted); }
     .mfj-lifecycle li::before { content:""; position:absolute; inset:1.12rem 0 auto; height:2px; background:var(--border-strong); }
     .mfj-lifecycle li:first-child::before { left:50%; }
@@ -595,6 +595,164 @@
       .mfj-metrics .stat__icon { position:static; order:-2; }
       .mfj-metrics .stat__label { padding:0; }
       .mfj-profile .details,.mfj-profile > section:first-child .details { grid-template-columns:minmax(0,1fr); }
+    }
+  </style>
+  <style>
+    /* Scoped to the jobseeker journey. Keep the desktop dashboard shell intact. */
+    .shell:has(.jp) { display:block; }
+    .shell:has(.jp) > .topbar, .shell__body:has(.jp) > .sidebar { display:none; }
+    .shell__body:has(.jp), .shell__body > .content:has(.jp) { display:block; padding:0; min-width:0; }
+    .jp {
+      --blue:#204ed8; --blue-soft:#ebf1ff; --heading:#13235b; --text:#1d2a4d;
+      --muted:#586681; --border:#dfe6f2; --bg:#f5f7fc;
+      --green:#126542; --green-soft:#def5e9; --teal:#087b7d; --amber:#865600;
+      font-size:14px; line-height:1.45; color:var(--text); background:var(--bg);
+      display:flex; flex-direction:column; min-height:100dvh; overflow-wrap:anywhere;
+    }
+    .jp :is(h1,h2,p,ol) { margin:0; }
+    .jp h2 { font-size:17px; letter-spacing:-.35px; color:var(--heading); }
+    .jp :where(button:not(.btn,.icon-btn,.link-btn)) {
+      appearance:none; background:none; padding:0; border:none; cursor:pointer;
+      font:inherit; color:inherit; min-width:0; -webkit-tap-highlight-color:transparent;
+    }
+    .jp svg { flex:none; }
+    .jp .jp-head,.jp .jp-row,.jp .jp-current,.jp .jp-jobline,.jp .jp-jobstats,.jp .jp-stat,.jp .jp-picker button {
+      display:flex; align-items:center; justify-content:space-between; gap:8px;
+    }
+    .jp-head { background:white; height:56px; padding:0 8px; position:sticky; top:0; z-index:4; border-bottom:1px solid var(--border); }
+    .jp .jp-head :is(button,a) { width:44px; height:44px; display:grid; place-items:center; color:var(--heading); }
+    .jp .jp-head h1 { font-size:17px; color:var(--heading); font-weight:800; letter-spacing:-.45px; }
+    .jp-degree { color:var(--blue); }
+    .jp-path { display:flex; align-items:center; gap:4px; padding:0 16px; color:var(--muted); font-size:11.5px; font-weight:600; }
+    .jp-path a { display:flex; align-items:center; min-height:42px; color:inherit; text-decoration:none; }
+    .jp-profile { margin:0 16px 15px; border-radius:17px; background:#fff; box-shadow:0 3px 14px #1839940e,0 0 0 1px #e4e9f4; }
+    .jp-blue { position:relative; isolation:isolate; overflow:hidden; color:white; padding:18px 17px 0; background:linear-gradient(116deg,#173baf,#2356de 70%,#3267ed); border-radius:17px 17px 0 0; }
+    .jp-blue:after { content:""; position:absolute; z-index:-1; width:200px; height:200px; border-radius:50%; border:1px solid #ffffff21; top:-115px; right:-115px; box-shadow:0 0 0 15px #ffffff08,0 0 0 16px #ffffff19,0 0 0 31px #ffffff08,0 0 0 32px #ffffff19,0 0 0 47px #ffffff06,0 0 0 48px #ffffff19; }
+    .jp-person > div { min-width:0; }
+    .jp-person { display:flex; align-items:center; gap:13px; padding-bottom:13px; }
+    .jp-avatar { display:grid; place-items:center; width:53px; height:53px; border:2px solid #ffffffa8; border-radius:50%; color:#2048bd; background:#edf4ff; font-size:19px; font-weight:800; flex:none; }
+    .jp .jp-person h2 { font-size:18px; line-height:1.35; color:white; }
+    .jp .jp-person .jp-id { display:flex; align-items:center; min-height:34px; margin-bottom:-5px; font-size:12px; gap:7px; color:#e6edff; font-weight:500; }
+    .jp .jp-current { border-top:1px solid #ffffff40; min-height:47px; font-size:12px; font-weight:600; }
+    .jp-current > span { display:flex; gap:7px; align-items:center; }
+    .jp-current > span:before { content:""; width:7px; height:7px; background:#85f3cd; border-radius:50%; flex:none; }
+    .jp .jp-current button,.jp .jp-row button,.jp .jp-up { display:flex; align-items:center; gap:3px; min-height:44px; flex:none; font-size:12px; font-weight:700; }
+    .jp .jp-profile .jp-job { display:block; width:100%; padding:14px 17px 15px; text-align:left; }
+    .jp-jobline strong,.jp-entry strong { font-size:15px; color:var(--heading); }
+    .jp-jobline svg,.jp-stat > svg { color:#7987a2; }
+    .jp-company,.jp-entry > span:not(.jp-jobstats),.jp-life p { display:block; font-size:12px; margin-top:3px; color:var(--muted); }
+    .jp .jp-jobstats { margin-top:10px; font-size:12px; color:var(--muted); font-weight:500; flex-wrap:wrap; }
+    .jp .jp-jobstats :is(.pill,.workflow-score) { flex:none; }
+    .jp-jobstats b { color:var(--blue); font-size:13px; }
+    .jp .pill { white-space:normal; font-size:11.5px; font-weight:700; padding:4px 10px; }
+    .jp-tabs { display:flex; position:sticky; top:56px; z-index:3; background:#fff; padding:0 14px; border-block:1px solid var(--border); scroll-margin-top:56px; }
+    .jp .jp-tabs button { position:relative; flex:1; height:47px; font-size:13px; font-weight:700; color:var(--muted); }
+    .jp .jp-tabs button[aria-pressed=true] { color:var(--blue); }
+    .jp-tabs button[aria-pressed=true]:after { content:""; position:absolute; inset:auto 10px -1px; height:3px; background:var(--blue); border-radius:5px 5px 0 0; }
+    .jp-body { flex:1; padding:16px; }
+    .jp-row { margin:-6px 0 6px; min-height:44px; }
+    .jp .jp-row button,.jp .jp-up { color:var(--blue); }
+    .jp-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .jp .jp-grid .jp-metric,.jp .jp-history .jp-entry,.jp .jp-life {
+      background:white; border:1px solid var(--border); border-radius:13px; padding:13px;
+      text-align:left; box-shadow:0 2px 3px #18316804;
+    }
+    .jp .jp-grid .jp-metric { display:flex; flex-direction:column; align-items:stretch; gap:3px; font-size:12.5px; font-weight:700; line-height:1.4; }
+    .jp .jp-stat { justify-content:flex-start; margin-bottom:5px; gap:9px; }
+    .jp-stat span { width:32px; height:32px; display:grid; place-items:center; border-radius:10px; background:var(--blue-soft); color:var(--blue); }
+    .jp-teal .jp-stat span { color:var(--teal); background:#dff6f3; }
+    .jp-amber .jp-stat span { color:var(--amber); background:#fff2d9; }
+    .jp-green .jp-stat span { color:#148154; background:var(--green-soft); }
+    .jp-stat strong { color:var(--heading); font-size:21px; letter-spacing:-.7px; }
+    .jp-stat > svg { margin-left:auto; }
+    .jp-metric small { color:var(--muted); font-size:11.5px; font-weight:500; }
+    .jp .jp-life { list-style:none; margin:14px 0; padding:19px; }
+    .jp-life li { position:relative; display:flex; align-items:flex-start; gap:14px; }
+    .jp-life li:not(:last-child) { padding-bottom:23px; }
+    .jp-life li:not(:last-child):before { content:""; position:absolute; top:36px; bottom:0; left:17px; border-left:2px dashed #d9e0ef; }
+    .jp-life li.done:not(:last-child):before { border-left:2px solid #b7ceff; }
+    .jp-life .stat__icon { position:static; flex:none; border-radius:50%; background:#eef1f6; color:var(--muted); }
+    .jp-life .done .stat__icon { background:var(--blue-soft); color:var(--blue); }
+    .jp-life [aria-current] .stat__icon { background:var(--blue); color:white; }
+    .jp-actions { position:sticky; bottom:0; background:#fff; z-index:2; border-top:1px solid var(--border); padding:11px 16px calc(11px + env(safe-area-inset-bottom)); }
+    .jp .jp-actions button { display:flex; width:100%; justify-content:center; align-items:center; gap:7px; height:46px; background:var(--blue); border-radius:11px; font-weight:700; color:white; }
+    .jp-selectors,.jp-tools { display:flex; gap:8px; margin-top:10px; }
+    .jp .jp-selectors button,.jp .jp-tools button,.jp .jp-history .jp-more {
+      border:1px solid #d5dff3; border-radius:10px; display:flex; gap:5px; min-height:44px; align-items:center; justify-content:space-between;
+      padding:7px 11px; background:white; color:var(--blue); font-size:12px; font-weight:700; text-align:left;
+    }
+    .jp .jp-selectors button { flex:1 1 auto; }
+    .jp-tools label { position:relative; flex:1; min-width:0; }
+    .jp-tools label svg { position:absolute; top:13px; left:11px; color:var(--muted); }
+    .jp .jp-tools input { background:white; font-size:16px; padding:0 8px 0 36px; height:44px; border-radius:10px; width:100%; border:1px solid #d5dff3; }
+    .jp-history .jp-row { margin:1px 0; font-size:12px; color:var(--muted); }
+    .jp .jp-history .jp-entry { display:grid; gap:3px; width:100%; margin-bottom:10px; }
+    .jp .jp-entry .jp-jobline { display:flex; margin:0 0 3px; }
+    .jp-jobline small { font-size:11.5px; font-weight:600; }
+    .jp .jp-history .jp-more { margin:auto; }
+    .jp .jp-empty { text-align:center; padding:32px 12px; color:var(--muted); }
+    .jp .jp-picker button { min-height:48px; width:100%; font-weight:600; border-bottom:1px solid var(--border); }
+    .jp-picker button span { margin-left:auto; }
+    .jp .jp-picker [aria-pressed=true] { color:var(--blue); }
+    .jp button:active,.jp a:active { opacity:.72; }
+    .jp :is(button,a,input,select) { scroll-margin-block:115px 88px; }
+    @media(max-width:720px) {
+      .jp .modal,.jp-sheet.modal { position:fixed; inset:auto 0 0; margin:0; width:100%; max-width:none; max-height:92dvh; border-radius:20px 20px 0 0; padding:0; }
+      .jp .modal[open],.jp-sheet[open] { display:flex; flex-direction:column; }
+      .jp .modal__head,.jp .modal__body,.jp .modal__foot,.jp-sheet > * { padding:16px 19px; min-width:0; }
+      .jp .modal__head,.jp-sheet .modal__head { border-bottom:1px solid var(--border); align-items:center; }
+      .jp .modal__head h1,.jp-sheet h1 { font-size:18px; }
+      .jp .modal__body,.jp-sheet .modal__body { overflow:auto; grid-template-columns:minmax(0,1fr); overscroll-behavior:contain; }
+      .jp .modal__foot,.jp-sheet .modal__foot { border-top:1px solid var(--border); padding-bottom:calc(16px + env(safe-area-inset-bottom)); }
+      .jp :is(.modal__foot,.modal__head) :is(button,a),.jp-sheet .btn { min-height:44px; }
+      .jp .modal__foot .btn,.jp-sheet .modal__foot .btn { flex:1; }
+      .jp .modal :is(input,select),.jp-sheet :is(input,select) { font-size:16px; width:100%; min-width:0; min-height:44px; }
+      .jp .details,.jp-sheet .details { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+      .jp .details > div,.jp-sheet .details > div,.jp-sheet .field { min-width:0; overflow-wrap:anywhere; }
+      .jp .mfj-identity { padding:0; border:none; box-shadow:none; }
+      .jp .mfj-profile > section { display:grid; gap:10px; }
+      .jp .mfj-profile > section:first-child .details,.jp .mfj-profile .details { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .jp .mfj-profile > section:first-child .details > div:first-child { grid-column:1/-1; }
+      .jp .mfj-profile .pill { white-space:normal; }
+      .jp .mfj-profile .mfj-copy button { min-height:36px; }
+      body:has(.jp dialog[open]),body:has(.jp-sheet[open]) { overflow:hidden; }
+      /* Keep the referral link and proof controls readable on the return trip. */
+      #profiles:has(.mfj-profile-link) { scroll-margin-top:88px; grid-template-columns:minmax(0,1fr); padding:14px; }
+      #profiles .stats { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+      #profiles .stat { padding:10px 7px; min-width:0; }
+      #profiles .stat__value { font-size:18px; }
+      #profiles .stat__label { padding:0; font-size:11px; overflow-wrap:anywhere; }
+      #profiles :is(.stat__icon,.stat__hint) { display:none; }
+      #profiles .table-wrap { min-width:0; }
+      #profiles .table, #profiles .table :is(thead,tbody) { display:block; min-width:0; width:100%; }
+      #profiles .table thead tr { display:flex; align-items:center; overflow-x:auto; margin-bottom:12px; }
+      #profiles .table th { flex:none; }
+      #profiles .table th:last-child { display:none; }
+      #profiles .sort-btn { min-height:44px; font-size:12px; }
+      #profiles .table tbody tr { display:grid; gap:10px; padding:13px; border:1px solid var(--border); border-radius:12px; margin-bottom:10px; }
+      #profiles .table td { display:grid; grid-template-columns:34% minmax(0,1fr); align-items:center; gap:6px; padding:0; border:0; min-width:0; justify-items:start; overflow-wrap:anywhere; }
+      #profiles .table td:first-child { display:block; padding-bottom:8px; border-bottom:1px solid var(--border); }
+      #profiles td:first-child .cell-2 { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+      #profiles td:first-child strong { width:100%; font-size:15px; }
+      #profiles .mfj-profile-link { display:flex; align-items:center; min-height:44px; justify-content:space-between; }
+      #profiles .mfj-profile-link:after { content:"›"; font-size:22px; }
+      #profiles .table td:before { font-size:11px; font-weight:600; color:var(--muted); }
+      #profiles td:nth-child(2):before { content:"Education / experience"; }
+      #profiles td:nth-child(3):before { content:"Expected salary"; }
+      #profiles td:nth-child(4):before { content:"Source"; }
+      #profiles td:nth-child(5):before { content:"Profile match"; }
+      #profiles td:nth-child(6):before { content:"Status"; }
+      #profiles td:nth-child(7):before { content:"Resume"; }
+      #profiles td:nth-child(8):before { content:"Placement proof"; }
+      #profiles .table :is(.cell-2,.pill,.workflow-score,.fits) { white-space:normal; min-width:0; max-width:100%; flex-wrap:wrap; }
+      #profiles .table .btn { min-height:44px; }
+    }
+    @media(max-width:360px) {
+      .jp .jp-grid .jp-metric { padding:10px; }
+      .jp-path { font-size:10.5px; gap:2px; }
+      .jp .jp-current,.jp .jp-current button { font-size:11px; }
+      .jp .jp-stat { gap:6px; }
+      .jp .jp-stat strong { font-size:19px; }
     }
   </style>
   </head>
@@ -9951,7 +10109,7 @@ function JourneyReferralCase({ candidate, close }) {
   }
 
   return I.jsx(Ki, {
-    open: true, title: 'Refer to Another Job', subtitle: candidate.name, onClose: close,
+    open: true, title: 'Refer to Another Job', subtitle: candidate.name, onClose: close, className: 'jp-sheet',
     children: I.jsxs('div', { className: 'workflow-stack', children: [
       options.length ? workflowSelect('Job order', jobId, setJobId,
         options.map(item => [item.id, item.title + ' · ' + tr(db, item.employerId) + ' · ' + item.id]), 'Select a job order')
@@ -10056,9 +10214,9 @@ function buildMfjJourney(current, rows, canReadInterviews) {
   };
   const stages = [];
   const stage = (label, icon, date, caption) => stages.push({ label, icon, date, caption });
-  stage('Registered', 'how_to_reg', profile.registered);
+  stage('Registered', 'how_to_reg', profile.registered,
+    example?.engagement ? 'Engagement TA001 ' + F(example.engagement) : '');
   if (example) {
-    stage('Engagement', 'groups', example.engagement, 'TA001');
     add('Talent', example.registered, 'Jobseeker registration', 'Active', { note: example.id });
     add('Talent', example.engagement, 'Engagement programme', 'Enrolled', { note: 'TA001' });
     for (const [date, kind, name, venue] of example.events) add('Event', date, name, 'Attended', { kind, note: venue });
@@ -10096,7 +10254,6 @@ function buildMfjJourney(current, rows, canReadInterviews) {
     }
     add('Job Matches', applied || row.date, job.title, 'Referred', fields);
     add('Recruitment Referrals', row.date, job.title, status, { ...fields, note: officer });
-    add('Case Management', row.date, job.id, job.status, { ...fields, kind: 'Recruitment case', note: job.title });
     for (const item of interviews) {
       add('Interviews', item.date, job.title, item.results?.[record.id] || 'Result pending',
         { ...fields, note: item.mode, feedback: item === last ? feedback : '' });
@@ -10114,12 +10271,17 @@ function buildMfjJourney(current, rows, canReadInterviews) {
   const first = rows.at(-1);
   stage('Referred', 'send', first.date, 'Recruitment');
   stages.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  // Registration date remains in the profile. The combined step shows the engagement date.
+  const registration = stages.find(item => item.label === 'Registered');
+  if (registration.caption) registration.displayDate = false;
   stage('Placement', 'handshake', started, !started && (latestHire ? 'Start date pending' : 'Not yet placed'));
   stage(profile.status, 'work', null, 'Current');
 
   const recruitment = Object.values(groups).flat();
-  const categories = { Recruitment: recruitment, ...modules };
-  const all = Object.values(categories).flat();
+  // Documents remain in the activity history and export without a separate tab.
+  const { Documents, ...activityModules } = modules;
+  const categories = { Recruitment: recruitment, ...activityModules };
+  const all = [...Object.values(categories).flat(), ...Documents];
   return { profile, stages, groups, categories: { 'All Activities': all, ...categories }, all };
 }
 
@@ -10190,18 +10352,18 @@ function JourneyIdentity({ profile, record }) {
   });
 }
 
-function JourneyOverview({ model, show }) {
-  const { groups, categories, stages, profile } = model;
+function journeyMetrics({ groups, categories, profile }) {
   const applications = groups['Job Applications'];
   const matches = groups['Job Matches'];
+  const best = Math.max(...matches.map(row => row.score));
   const events = categories.Event;
   const eis = categories['Case Management'].filter(item => item.kind === 'EIS');
   const completed = rows => rows.filter(item => item.status === 'Completed').length;
   const linked = groups.Interviews?.filter(row => row.ref).length;
   const fairs = events.filter(item => item.kind === 'Career fair').length;
-  const metrics = [
+  return [
     ['Job Applications', applications.length, applications.filter(row => row.status === 'Shortlisted').length + ' shortlisted', 'description', 'blue', 'Job Applications'],
-    ['Job Matches', matches.length, 'Highest ' + Math.max(...matches.map(row => row.score)) + '%', 'verified', 'teal', 'Job Matches'],
+    ['Job Matches', matches.length, 'Highest ' + best + '% · ' + referralScoreBand(best), 'verified', 'teal', 'Job Matches'],
     ['Recruitment Referrals', groups['Recruitment Referrals'].length, groups.Interviews && linked + (linked === 1 ? ' linked interview' : ' linked interviews'), 'group', 'blue', 'Recruitment Referrals'],
     ['Events Attended', events.length, fairs + (fairs === 1 ? ' career fair' : ' career fairs'), 'calendar_month', 'green', 'Event'],
     ['Trainings Completed', completed(categories.Training), 'Professional development', 'school', 'amber', 'Training'],
@@ -10209,16 +10371,21 @@ function JourneyOverview({ model, show }) {
     ['Counselling', categories.Counselling.length, 'Sessions attended', 'rate_review', 'blue', 'Counselling'],
     ['Placements', groups.Placements.length, profile.start ? 'Currently employed' : 'Successful referrals', 'work', 'green', 'Placements'],
   ];
+}
+
+function JourneyOverview({ model, show }) {
+  const metrics = journeyMetrics(model);
+  const { stages } = model;
   return I.jsxs(V, { title: 'Journey at a Glance', id: 'journey-overview', children: [
     I.jsx('div', { className: 'mfj-metrics', 'aria-label': 'Journey overview', children: metrics.map(([label, value, hint, icon, tone, section]) =>
       I.jsx(U, { label, value, hint, icon, tone, onClick: () => show(section) }, label)) }),
     I.jsx('h3', { children: 'Journey Lifecycle' }),
-    I.jsx('ol', { className: 'mfj-lifecycle', children: stages.map(({ label, icon, date, caption }, index) => {
+    I.jsx('ol', { className: 'mfj-lifecycle', children: stages.map(({ label, icon, date, caption, displayDate = true }, index) => {
       const current = index === stages.length - 1;
       return I.jsxs('li', { 'aria-current': current ? 'step' : undefined, className: !date && !current ? 'is-pending' : undefined, children: [
         I.jsx(Qi, { name: icon }), I.jsx('strong', { children: label }),
         I.jsxs('span', { className: 'mfj-stage-date', children: [
-          date && F(date), date && caption && I.jsx('br', {}), caption || (!date && 'Not recorded'),
+          displayDate && date && F(date), displayDate && date && caption && I.jsx('br', {}), caption || (!date && 'Not recorded'),
         ] }),
       ] }, index);
     }) }),
@@ -10247,7 +10414,7 @@ function JourneyDetails({ item, name, close }) {
     if (section === 'Recruitment Referrals') facts.push(['Resume', ref.record.file || 'No file recorded'], ['Notes', ref.record.referralNote]);
   }
   return I.jsx(Ki, {
-    open: true, title: item.title, subtitle: section, onClose: close,
+    open: true, title: item.title, subtitle: section, onClose: close, className: 'jp-sheet',
     children: I.jsx(H, { items: facts.filter(([, value]) => value) }),
     footer: I.jsxs(I.Fragment, { children: [
       workflowButton('Close', close),
@@ -10256,7 +10423,7 @@ function JourneyDetails({ item, name, close }) {
   });
 }
 
-function JourneyTable({ section, items, name, canReadInterviews, initialKind }) {
+function JourneyTable({ section, items, name, canReadInterviews, initialKind, phone = false }) {
   const [kind, setKind] = v.useState(initialKind);
   const [search, setSearch] = v.useState('');
   const [status, setStatus] = v.useState('');
@@ -10281,7 +10448,8 @@ function JourneyTable({ section, items, name, canReadInterviews, initialKind }) 
   ] }) };
   const employer = { key: 'employer', header: 'Employer', value: row => row.employer };
   const score = { key: 'score', header: 'Match score', type: 'number', value: row => row.score, render: row =>
-    I.jsx(B, { tone: row.score >= 80 ? 'green' : row.score >= 60 ? 'amber' : 'red', children: row.score + '%' }) };
+    row.score == null ? '—' : I.jsx(B, { tone: row.score >= 80 ? 'green' : row.score >= 60 ? 'amber' : 'red',
+      children: row.score + '% · ' + referralScoreBand(row.score) }) };
   const state = { key: 'status', header: 'Status', value: row => row.status, render: row => journeyStatus(row.status) };
   const note = { key: 'note', header: 'Details', value: row => row.note || '—' };
   const feedback = { key: 'feedback', header: 'Employer feedback', value: row => row.feedback || '—' };
@@ -10296,13 +10464,26 @@ function JourneyTable({ section, items, name, canReadInterviews, initialKind }) 
     'All Activities': [date, { key: 'section', header: 'Category', value: row => row.section }, title, { ...note, value: row => row.employer || row.note || '—' }, state],
     Event: [date, { ...title, header: 'Event' }, type, { ...note, header: 'Location' }, state],
     Employment: [{ ...date, header: 'Start date' }, job, employer, state],
-    Documents: [type, { ...title, header: 'File name' }, { ...note, header: 'Job order' }, employer, state],
   }[section] || [date, title, note, state];
   const searchJobs = columns.includes(job);
   const actions = { key: 'action', header: 'Action', sortable: false, value: () => '',
     render: row => workflowButton('View Details', () => setDetailKey(row.key)) };
   const hasFilters = kind || search || status || band || from || to;
   const invalid = Boolean(from && to && from > to);
+  const clear = () => { setKind(''); setSearch(''); setStatus(''); setBand(''); setFrom(''); setTo(''); };
+  const controls = I.jsxs(I.Fragment, { children: [
+      section === 'Case Management' && workflowSelect('Record type', kind, setKind, ['EIS', 'OB Public'], 'All records'),
+      workflowSelect('Status', status, setStatus, [...new Set(items.map(row => row.status))].sort(), 'All statuses'),
+      columns.includes(score) && workflowSelect('Match score', band, setBand,
+        [['Top', 'Top · 90–100%'], ['High', 'High · 80–89%'], ['Medium', 'Medium · 60–79%'], ['Low', 'Low · Below 60%']], 'All scores'),
+      I.jsx(W, { label: 'From', children: I.jsx('input', { type: 'date', value: from, max: to || undefined, onChange: event => setFrom(event.target.value) }) }),
+      I.jsx(W, { label: 'To', children: I.jsx('input', { type: 'date', value: to, min: from || undefined, onChange: event => setTo(event.target.value) }) }),
+  ] });
+  if (phone) return I.jsxs(I.Fragment, { children: [
+    I.jsx(JourneyPhoneList, { items, filtered, search, setSearch, section, open: setDetailKey, controls, invalid, clear,
+      count: [kind, status, band, from, to].filter(Boolean).length }),
+    detail && I.jsx(JourneyDetails, { item: detail, name, close: () => setDetailKey(null) }),
+  ] });
   return I.jsxs(I.Fragment, { children: [
     I.jsxs('div', { className: 'filters', children: [
       I.jsxs('label', { className: 'field grow', children: [
@@ -10310,13 +10491,8 @@ function JourneyTable({ section, items, name, canReadInterviews, initialKind }) 
         I.jsx('input', { type: 'search', placeholder: searchJobs ? 'Job title, employer or order no.' : 'Search ' + section.toLowerCase(),
           value: search, onChange: event => setSearch(event.target.value) }),
       ] }),
-      section === 'Case Management' && workflowSelect('Record type', kind, setKind, ['EIS', 'OB Public', 'Recruitment case'], 'All records'),
-      workflowSelect('Status', status, setStatus, [...new Set(items.map(row => row.status))].sort(), 'All statuses'),
-      columns.includes(score) && workflowSelect('Match score', band, setBand,
-        [['Top', '90–100%'], ['High', '80–89%'], ['Medium', '60–79%'], ['Low', 'Below 60%']], 'All scores'),
-      section !== 'Documents' && I.jsx(W, { label: 'From', children: I.jsx('input', { type: 'date', value: from, max: to || undefined, onChange: event => setFrom(event.target.value) }) }),
-      section !== 'Documents' && I.jsx(W, { label: 'To', children: I.jsx('input', { type: 'date', value: to, min: from || undefined, onChange: event => setTo(event.target.value) }) }),
-      hasFilters && workflowButton('Clear filters', () => { setKind(''); setSearch(''); setStatus(''); setBand(''); setFrom(''); setTo(''); }),
+      controls,
+      hasFilters && workflowButton('Clear filters', clear),
     ] }),
     invalid && I.jsx('p', { className: 'note note--warn', role: 'alert', children: 'The end date must be on or after the start date.' }),
     I.jsx(za, { caption: section, rows: filtered, columns: [...columns, actions], rowKey: row => row.key,
@@ -10328,7 +10504,170 @@ function JourneyTable({ section, items, name, canReadInterviews, initialKind }) 
   ] });
 }
 
+// Phone layout for the same permission-scoped journey as the desktop view.
+function useJourneyPhone() {
+  const [phone, setPhone] = v.useState(() => window.matchMedia('(max-width: 720px)').matches);
+  v.useEffect(() => {
+    const media = window.matchMedia('(max-width: 720px)');
+    const update = () => setPhone(media.matches);
+    media.addEventListener('change', update);
+    update();
+    return () => media.removeEventListener('change', update);
+  }, []);
+  return phone;
+}
+
+function JourneyIcon({ name, size = 20 }) {
+  const paths = {
+    back: 'M20 12H4m7-7-7 7 7 7', next: 'm9 6 6 6-6 6', down: 'm6 9 6 6 6-6',
+    export: 'M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4',
+    plus: 'M12 5v14M5 12h14', tick: 'm5 12 4 4L19 6',
+    copy: 'M9 8h10a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM4 15H3V5a2 2 0 0 1 2-2h10v2',
+    filter: 'M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm6 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z',
+    search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6',
+    description: 'M6 3h8l5 5v13H5V3h1Zm7 0v6h6M9 13h6m-6 4h4',
+    verified: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0Zm-13 0 3 3 5-6',
+    group: 'M14 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM3 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1M17 5a3 3 0 0 1 0 6m1 3q4 1 4 6',
+    calendar_month: 'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18M7 14h1m3 0h1m3 0h1m-9 3h1m3 0h1',
+    school: 'm2 9 10-5 10 5-10 5L2 9Zm4 3v5q6 5 12 0v-5m4-3v8',
+    fact_check: 'M8 5H5v16h14V5h-3M9 3h6v4H9zM8 14l3 3 5-6',
+    rate_review: 'M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2ZM8 9h8m-8 4h5',
+    work: 'M9 6V3h6v3M5 6h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2ZM3 11q9 4 18 0m-9 1v3',
+  };
+  return I.jsx('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+    strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, children: I.jsx('path', { d: paths[name] }) });
+}
+
+function JourneyPhone({ model, current, add, download, casePath, section, setSection, jump, setJump, canReadInterviews }) {
+  const h = v.createElement;
+  const { profile, groups, categories, stages } = model;
+  const { record, job, match, employer, status } = current;
+  const [tab, setTab] = v.useState('Overview');
+  const [sheet, setSheet] = v.useState('');
+  const [copied, setCopied] = v.useState('');
+  const tabs = v.useRef(null);
+  const names = profile.name.trim().split(/\s+/);
+  const initials = (names[0][0] + (names.length > 1 ? names.at(-1)[0] : '')).toUpperCase();
+  const close = () => setSheet('');
+  const back = casePath + '#profiles';
+  const icon = (name, size) => h(JourneyIcon, { name, size });
+  const dialog = (title, body) => h(Ki, { open: true, title, onClose: close, closedBy: 'any', className: 'jp-sheet',
+    footer: workflowButton('Close', close) }, body);
+  function choose(next, category, kind = '') {
+    close();
+    setTab(next);
+    if (category) {
+      setSection(category);
+      setJump(last => ({ number: last.number + 1, kind }));
+    }
+    requestAnimationFrame(() => {
+      tabs.current?.scrollIntoView({ block: 'start' });
+      tabs.current?.querySelector('[aria-pressed=true]')?.focus({ preventScroll: true });
+    });
+  }
+  function picker(entries, active, select) {
+    return h('div', { className: 'jp-picker' }, Object.entries(entries).map(([name, rows]) =>
+      h('button', { type: 'button', key: name, 'aria-pressed': name === active, onClick: () => select(name) },
+        name, h('span', null, rows.length), name === active && icon('tick'))));
+  }
+  const area = groups[section] ? 'Recruitment' : section;
+  const items = groups[section] || categories[section];
+  const openCategory = name => choose('Activities', name === 'Recruitment'
+    ? (groups['Job Applications'].length ? 'Job Applications' : 'Recruitment Referrals') : name);
+  const overview = () => {
+    setTab('Overview');
+    window.scrollTo(0, 0);
+    document.getElementById('mfj-journey-heading')?.focus({ preventScroll: true });
+  };
+  const backToOverview = () => h('button', { className: 'jp-up', onClick: overview }, icon('back', 17), 'Back to Journey Overview');
+  return h('div', { className: 'jp' },
+    h('header', { className: 'jp-head' },
+      h(Pn, { to: back, state: { returnCandidateId: record.id }, replace: true, 'aria-label': 'Back to Profile Referral' }, icon('back', 22)),
+      h('h1', { id: 'mfj-journey-heading', tabIndex: -1 }, h('span', { className: 'visually-hidden' }, 'Jobseeker '), 'Profile Journey ', h('span', { className: 'jp-degree' }, '360°')),
+      h('button', { onClick: download, title: 'Export Journey', 'aria-label': 'Export Journey to CSV' }, icon('export', 21))),
+    h('nav', { className: 'jp-path', 'aria-label': 'Breadcrumb' },
+      h(Pn, { to: '/app/cases' }, 'Work Basket'), icon('next', 12), h(Pn, { to: casePath }, job.id), icon('next', 12),
+      h(Pn, { to: back, replace: true }, 'Profile Referral')),
+    h('section', { className: 'jp-profile', 'aria-label': 'Candidate profile' },
+      h('div', { className: 'jp-blue' },
+        h('div', { className: 'jp-person' },
+          h('span', { className: 'jp-avatar', 'aria-hidden': true }, initials),
+          h('div', null, h('h2', null, profile.name),
+            profile.id && h('button', { className: 'jp-id', 'aria-label': 'Copy MFJ ID', onClick: async () => {
+              try { await navigator.clipboard.writeText(profile.id); setCopied('Copied'); }
+              catch { window.getSelection()?.selectAllChildren(document.getElementById('jp-id')); setCopied('ID selected'); }
+            } }, h('span', { id: 'jp-id' }, profile.id), icon(copied === 'Copied' ? 'tick' : 'copy', 15), h('span', { role: 'status' }, copied)))),
+        h('div', { className: 'jp-current' }, h('span', null, profile.status),
+          h('button', { onClick: () => setSheet('profile') }, 'View profile', icon('next', 15)))),
+      h('button', { className: 'jp-job', onClick: () => setSheet('referral'), 'aria-label': 'View referral for ' + job.title },
+        h('span', { className: 'jp-jobline' }, h('strong', null, job.title), icon('next', 18)),
+        h('span', { className: 'jp-company' }, employer),
+        h('span', { className: 'jp-jobstats' }, h('span', null, 'MFJ match ', h('b', null, match.score + '% · ' + referralScoreBand(match.score))), journeyStatus(status)))),
+    h('nav', { className: 'jp-tabs', ref: tabs, 'aria-label': 'Journey sections' },
+      ['Overview', 'Lifecycle', 'Activities'].map(name => h('button', { key: name, 'aria-pressed': name === tab, onClick: () => choose(name) }, name))),
+    h('section', { className: 'jp-body' },
+      tab === 'Overview' && h('div', null,
+        h('div', { className: 'jp-row' }, h('h2', null, 'Journey at a Glance'),
+          h('button', { onClick: () => openCategory('All Activities') }, 'View all', icon('next', 15))),
+        h('div', { className: 'jp-grid' }, journeyMetrics(model).map(([label, value, hint, glyph, tone, key]) =>
+          h('button', { key, className: 'jp-metric jp-' + tone, onClick: () => choose('Activities', key, key === 'Case Management' ? 'EIS' : '') },
+            h('span', { className: 'jp-stat' }, h('span', null, icon(glyph, 19)), h('strong', null, value), icon('next', 15)),
+            h('span', null, label), hint && h('small', null, hint))))),
+      tab === 'Lifecycle' && h('div', null, h('h2', null, 'Journey Lifecycle'),
+        h('ol', { className: 'jp-life' }, stages.map(({ label, date, caption, icon, displayDate = true }, index) =>
+          h('li', { key: index, 'aria-current': index === stages.length - 1 ? 'step' : undefined, className: date ? 'done' : '' },
+            h(Qi, { name: icon }), h('div', null, h('strong', null, label),
+              h('p', null, [displayDate && date && F(date), caption].filter(Boolean).join(' · ') || 'Not recorded'))))), backToOverview()),
+      tab === 'Activities' && h('div', null, h('h2', null, 'Journey Details'),
+        h('div', { className: 'jp-selectors' },
+          h('button', { onClick: () => setSheet('category') }, area, icon('down', 16)),
+          groups[section] && h('button', { onClick: () => setSheet('group') }, section, icon('down', 16))),
+        h(JourneyTable, { key: section + jump.number, section, items, name: profile.name, canReadInterviews, initialKind: jump.kind, phone: true }),
+        backToOverview())),
+    add && h('footer', { className: 'jp-actions' }, h('button', { onClick: add }, icon('plus'), 'Add Referral Case')),
+    sheet === 'profile' && dialog('Jobseeker Profile', h(JourneyIdentity, { profile, record })),
+    sheet === 'referral' && h(JourneyDetails, { item: groups['Recruitment Referrals'].find(row => row.ref === current), name: profile.name, close }),
+    sheet === 'category' && dialog('Activity Category', picker(categories, area, openCategory)),
+    sheet === 'group' && dialog('Recruitment Journey', picker(groups, section, openCategory)));
+}
+
+function JourneyPhoneList({ items, filtered, search, setSearch, section, open, controls, invalid, clear, count }) {
+  const h = v.createElement;
+  const [filters, setFilters] = v.useState(false);
+  const [limit, setLimit] = v.useState(10);
+  const [sort, setSort] = v.useState('new');
+  const rows = filtered.slice().sort((a, b) => {
+    if (sort === 'title') return a.title.localeCompare(b.title);
+    if (sort === 'score') return (b.score ?? -1) - (a.score ?? -1);
+    if (!a.date || !b.date) return Number(!!b.date) - Number(!!a.date);
+    return (sort === 'new' ? -1 : 1) * a.date.localeCompare(b.date);
+  });
+  const reset = () => { clear(); setLimit(10); setSort('new'); };
+  return h('div', { className: 'jp-history' },
+    h('div', { className: 'jp-tools' },
+      h('label', null, h(JourneyIcon, { name: 'search', size: 18 }), h('input', {
+        type: 'search', 'aria-label': 'Search activities', value: search, placeholder: 'Search activities',
+        onChange: event => { setSearch(event.target.value); setLimit(10); },
+      })),
+      h('button', { 'aria-label': 'Filters and sorting', onClick: () => setFilters(true) },
+        h(JourneyIcon, { name: 'filter' }), count > 0 && h('span', null, count))),
+    h('div', { className: 'jp-row' }, h('p', { role: 'status' }, rows.length + ' of ' + items.length + ' records'),
+      !!(count || search || sort !== 'new') && h('button', { onClick: reset }, 'Clear filters')),
+    !rows.length && h('p', { className: 'jp-empty' }, items.length ? 'No records match these filters.' : 'No records in this section.'),
+    rows.slice(0, limit).map(item => h('button', { key: item.key, className: 'jp-entry', onClick: () => open(item.key) },
+      h('span', { className: 'jp-jobline' }, h('small', null, section === 'All Activities' && item.section + ' · ', item.date ? F(item.date) : 'Date not recorded'), h(JourneyIcon, { name: 'next', size: 17 })),
+      h('strong', null, item.title), (item.employer || item.note) && h('span', null, item.employer || item.note),
+      h('span', { className: 'jp-jobstats' }, journeyStatus(item.status), item.score != null && h('b', null, item.score + '% · ' + referralScoreBand(item.score))))),
+    rows.length > limit && h('button', { className: 'jp-more', onClick: () => setLimit(limit + 10) }, 'Show more (' + (rows.length - limit) + ')'),
+    filters && h(Ki, { open: true, className: 'jp-sheet', title: 'Filters and Sorting', onClose: () => setFilters(false),
+      footer: h(v.Fragment, null, workflowButton('Reset', reset), workflowButton('Show results (' + rows.length + ')', () => setFilters(false), { primary: true, disabled: invalid })) },
+      workflowSelect('Sort by', sort, setSort, [['new', 'Newest first'], ['old', 'Oldest first'], ['title', 'Title A–Z'],
+        ...(items.some(item => item.score != null) ? [['score', 'Highest match']] : [])]),
+      controls, invalid && h('p', { role: 'alert', className: 'note note--warn' }, 'The end date must be on or after the start date.')));
+}
+
 function MfjJourney({ current, rows, canReadInterviews }) {
+  const phone = useJourneyPhone();
   const user = R();
   const [adding, setAdding] = v.useState(false);
   const model = buildMfjJourney(current, rows, canReadInterviews);
@@ -10354,12 +10693,17 @@ function MfjJourney({ current, rows, canReadInterviews }) {
   }
   function exportJourney() {
     Gi('MFJ-journey-' + record.id + '.csv', [
-      ['Jobseeker', 'MFJ ID', 'Category', 'Date', 'Activity', 'Case', 'Job order', 'Employer', 'Match score',
+      ['Jobseeker', 'MFJ ID', 'Category', 'Date', 'Activity', 'Case', 'Job order', 'Employer', 'Match score', 'Match tier',
         'Status', 'Interview', 'Employer feedback', 'Details'],
       ...model.all.map(row => [profile.name, profile.id, row.section, row.date, row.title, row.ref?.job.id,
-        row.order, row.employer, row.score != null ? row.score + '%' : '', row.status, row.interview || '', row.feedback || '', row.note]),
+        row.order, row.employer, row.score != null ? row.score + '%' : '', row.score != null ? referralScoreBand(row.score) : '', row.status, row.interview || '', row.feedback || '', row.note]),
     ]);
   }
+  if (phone) return I.jsxs(I.Fragment, { children: [
+    I.jsx(JourneyPhone, { model, current, casePath, section, setSection, jump, setJump, canReadInterviews,
+      download: exportJourney, add: z(user.role, 'sendCandidates', 'C') ? () => setAdding(true) : null }),
+    adding && I.jsx(JourneyReferralCase, { candidate: record, close: () => setAdding(false) }),
+  ] });
   return I.jsxs(I.Fragment, { children: [
     I.jsxs('div', { className: 'workflow-inline journey-navigation', children: [
       I.jsxs(Pn, {
