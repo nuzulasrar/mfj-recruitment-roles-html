@@ -767,8 +767,6 @@
     .jp-life .stat__icon { position:static; flex:none; border-radius:50%; background:#eef1f6; color:var(--muted); }
     .jp-life .done .stat__icon { background:var(--blue-soft); color:var(--blue); }
     .jp-life [aria-current] .stat__icon { background:var(--blue); color:white; }
-    .jp-actions { position:sticky; bottom:0; background:#fff; z-index:2; border-top:1px solid var(--border); padding:11px 16px calc(11px + env(safe-area-inset-bottom)); }
-    .jp .jp-actions button { display:flex; width:100%; justify-content:center; align-items:center; gap:7px; height:46px; background:var(--blue); border-radius:11px; font-weight:700; color:white; }
     .jp-selectors,.jp-tools { display:flex; gap:8px; margin-top:10px; }
     .jp .jp-selectors button,.jp .jp-tools button,.jp .jp-history .jp-more {
       border:1px solid #d5dff3; border-radius:10px; display:flex; gap:5px; min-height:44px; align-items:center; justify-content:space-between;
@@ -10177,45 +10175,6 @@ function MfjJourneyRoute() {
   return I.jsx(MfjJourney, { current, rows, canReadInterviews }, candidateId);
 }
 
-function JourneyReferralCase({ candidate, close }) {
-  const { db, mutate } = L(), user = R();
-  const [jobId, setJobId] = v.useState('');
-  const entry = { kind: 'mfj', person: candidate };
-  const referred = new Set(referralRecordsFor(db, entry).filter(row => row.sentAt).map(row => row.caseId));
-  const options = workBasketVacancies(db, user).filter(job => canAddProfile(job, user) && !referred.has(job.id));
-  const job = options.find(item => item.id === jobId);
-  // Use the same eligible MFJ profiles as the case's Add Referral dialog, never a name-only match.
-  const findEntry = (data, order) => listReferralEntries(data, user, order, 'mfj').find(item =>
-    (item.person.mfjProfileId || item.person.id) === (candidate.mfjProfileId || candidate.id) ||
-    sameReferralPerson(item.person, candidate));
-  const selected = job && findEntry(db, job);
-
-  function refer() {
-    if (!selected) return;
-    mutate('Added 1 profile referral', job.id, job.jobState, data => {
-      const order = workBasketVacancies(data, user).find(item => item.id === job.id);
-      if (!canAddProfile(order, user)) return;
-      const profile = findEntry(data, order);
-      if (profile) addProfileReferral(data, order, profile, user, new Date().toISOString());
-    });
-    close();
-  }
-
-  return I.jsx(Ki, {
-    open: true, title: 'Refer to Another Job', subtitle: candidate.name, onClose: close, className: 'jp-sheet',
-    children: I.jsxs('div', { className: 'workflow-stack', children: [
-      options.length ? workflowSelect('Job order', jobId, setJobId,
-        options.map(item => [item.id, item.title + ' · ' + tr(db, item.employerId) + ' · ' + item.id]), 'Select a job order')
-        : I.jsx('p', { children: 'No other eligible job orders are available in your Work Basket.' }),
-      selected && workflowFacts([['Location', job.jobState], ['Salary', or(job.salary)], ['MFJ match', I.jsx(gN, { pct: selected.score })]]),
-      job && !selected && I.jsx('p', { className: 'note note--warn', children: 'This profile is unavailable for that job order.' }),
-    ] }),
-    footer: I.jsxs(I.Fragment, { children: [
-      workflowButton('Cancel', close), workflowButton('Add Referral', refer, { primary: true, disabled: !selected }),
-    ] }),
-  });
-}
-
 // Supplement the two Work Basket walkthroughs with programme data absent from the
 // recruitment store. These fixtures never change a case, interview or referral.
 const journeyExamples = {
@@ -10666,7 +10625,7 @@ function JourneyIcon({ name, size = 20 }) {
     strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, children: I.jsx('path', { d: paths[name] }) });
 }
 
-function JourneyPhone({ model, current, add, download, casePath, section, setSection, jump, setJump, canReadInterviews }) {
+function JourneyPhone({ model, current, download, casePath, section, setSection, jump, setJump, canReadInterviews }) {
   const h = v.createElement;
   const { profile, groups, categories, stages } = model;
   const { record, job, match, employer, status } = current;
@@ -10752,7 +10711,6 @@ function JourneyPhone({ model, current, add, download, casePath, section, setSec
           groups[section] && h('button', { onClick: () => setSheet('group') }, section, icon('down', 16))),
         h(JourneyTable, { key: section + jump.number, section, items, name: profile.name, canReadInterviews, initialKind: jump.kind, phone: true }),
         backToOverview())),
-    add && h('footer', { className: 'jp-actions' }, h('button', { onClick: add }, icon('plus'), 'Add Referral Case')),
     sheet === 'profile' && dialog('Jobseeker Profile', h(JourneyIdentity, { profile, record })),
     sheet === 'referral' && h(JourneyDetails, { item: groups['Recruitment Referrals'].find(row => row.ref === current), name: profile.name, close }),
     sheet === 'category' && dialog('Activity Category', picker(categories, area, openCategory)),
@@ -10796,8 +10754,6 @@ function JourneyPhoneList({ items, filtered, search, setSearch, section, open, c
 
 function MfjJourney({ current, rows, canReadInterviews }) {
   const phone = useJourneyPhone();
-  const user = R();
-  const [adding, setAdding] = v.useState(false);
   const model = buildMfjJourney(current, rows, canReadInterviews);
   const { groups, categories, profile } = model;
   const [section, setSection] = v.useState(() => groups['Job Applications'].length ? 'Job Applications' : 'Recruitment Referrals');
@@ -10827,11 +10783,8 @@ function MfjJourney({ current, rows, canReadInterviews }) {
         row.order, row.employer, row.score != null ? row.score + '%' : '', row.score != null ? referralScoreBand(row.score) : '', row.status, row.interview || '', row.feedback || '', row.note]),
     ]);
   }
-  if (phone) return I.jsxs(I.Fragment, { children: [
-    I.jsx(JourneyPhone, { model, current, casePath, section, setSection, jump, setJump, canReadInterviews,
-      download: exportJourney, add: z(user.role, 'sendCandidates', 'C') ? () => setAdding(true) : null }),
-    adding && I.jsx(JourneyReferralCase, { candidate: record, close: () => setAdding(false) }),
-  ] });
+  if (phone) return I.jsx(JourneyPhone, { model, current, casePath, section, setSection, jump, setJump,
+    canReadInterviews, download: exportJourney });
   return I.jsxs(I.Fragment, { children: [
     I.jsxs('div', { className: 'workflow-inline journey-navigation', children: [
       I.jsxs(Pn, {
@@ -10856,7 +10809,6 @@ function MfjJourney({ current, rows, canReadInterviews }) {
       ] }),
       I.jsxs('div', { className: 'page-head__actions', children: [
         workflowButton(I.jsxs(I.Fragment, { children: [I.jsx(JourneyIcon, { name: 'export', size: 16 }), 'Export Journey'] }), exportJourney, { title: 'Export all journey activities to CSV' }),
-        z(user.role, 'sendCandidates', 'C') && workflowButton(I.jsxs(I.Fragment, { children: [I.jsx(JourneyIcon, { name: 'plus', size: 17 }), 'Add Referral Case'] }), () => setAdding(true), { primary: true }),
       ] }),
     ] }),
     I.jsx(JourneyIdentity, { profile, record, desktop: true }),
@@ -10882,7 +10834,6 @@ function MfjJourney({ current, rows, canReadInterviews }) {
       ] }),
       I.jsx(JourneyTable, { section, items: groups[section] || categories[section], name: profile.name, canReadInterviews, initialKind: jump.kind }, section + '-' + jump.number),
     ] }),
-    adding && I.jsx(JourneyReferralCase, { candidate: record, close: () => setAdding(false) }),
   ] });
 }
 
