@@ -539,46 +539,139 @@
     .mfj-copy button { color: var(--blue); text-decoration: underline; font-size: .8rem; }
     .mfj-meter { display:flex; align-items:center; gap:.65rem; }
     .mfj-meter progress { accent-color:var(--green); flex:1; height:.85rem; min-width:0; }
+    /* Web journey: profile, activity shortcuts and chronological milestones. */
+    .content:has(> .journey-navigation) {
+      --blue:#204fbd; --heading:#162d52; --muted:#586982; --border:#dfe6f0;
+      --blue-soft:#edf3ff; --table-head:#f2f6fb; --radius:14px;
+      --shadow:0 2px 5px #17315b06; grid-template-columns:minmax(0,1fr); gap:1rem;
+      padding:1.2rem clamp(1rem,2vw,2rem) 3rem;
+    }
+    .journey-navigation .crumbs { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; color:var(--muted); }
+    .journey-navigation .crumbs a { color:inherit; text-decoration:none; }
+    .journey-navigation .crumbs a:hover { color:var(--blue); text-decoration:underline; }
+    .journey-navigation .crumbs [aria-current] { font-weight:600; color:var(--heading); }
+    .journey-navigation + .page-head { align-items:center; gap:.75rem; }
+    .journey-navigation + .page-head h1 { font-size:clamp(1.4rem,1.9vw,1.8rem); letter-spacing:-.035em; margin-bottom:.35rem; }
+    .journey-navigation + .page-head p { font-size:.84rem; gap:.5rem; }
+    .journey-navigation + .page-head p a { font-weight:650; }
+    .journey-navigation + .page-head .btn, .journey-navigation .btn { gap:.4rem; border-radius:8px; min-height:36px; font-size:.82rem; }
+    .journey-navigation + .page-head .btn--primary { background:var(--blue); }
+    .journey-navigation + .page-head .btn--primary:hover { background:#153b99; }
+    .journey-navigation + .page-head .btn svg { flex:none; }
+    .mfj-web-profile { padding:0; overflow:hidden; container-type:inline-size; }
+    .mfj-web-profile .mfj-profile { gap:0; grid-template-columns:1.03fr .95fr 1.35fr; }
+    .mfj-web-profile .mfj-profile > section { padding:1.3rem; border:none; gap:1rem; }
+    .mfj-web-profile .mfj-profile > section:last-child { border-inline-start:1px solid var(--border); }
+    .mfj-web-profile .mfj-profile > section:first-child {
+      position:relative; isolation:isolate; overflow:hidden; color:white;
+      background:linear-gradient(125deg,#123473 0%,#1b49b6 65%,#2861cf 100%);
+    }
+    .mfj-web-profile .mfj-profile > section:first-child::after {
+      content:""; position:absolute; z-index:-1; pointer-events:none; width:235px; height:235px;
+      border-radius:50%; border:1px solid #ffffff24; right:-156px; top:-86px;
+      box-shadow:0 0 0 22px #ffffff05,0 0 0 23px #ffffff1c,0 0 0 46px #ffffff04,0 0 0 47px #ffffff14;
+    }
+    .mfj-web-profile .mfj-profile h2 { display:flex; align-items:center; gap:.5rem; font-size:1rem; letter-spacing:-.015em; }
+    .mfj-web-profile h2 svg { color:var(--blue); }
+    .mfj-web-profile .mfj-person h2 { color:white; font-size:1.16rem; line-height:1.35; }
+    .mfj-web-profile .mfj-person .workflow-inline { gap:.4rem; }
+    .mfj-web-profile .mfj-initials { background:#fff; width:3.1rem; height:3.1rem; font-size:1.08rem; box-shadow:0 0 0 4px #ffffff26; }
+    .mfj-web-profile .details { gap:.82rem 1rem; grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .mfj-web-profile .details dt { color:var(--muted); font-weight:500; font-size:.76rem; }
+    .mfj-web-profile .details dd { font-size:.84rem; font-weight:600; line-height:1.5; color:var(--heading); }
+    .mfj-web-profile .mfj-profile > section:first-child .details { grid-template-columns:1fr; gap:.55rem; border-top:1px solid #ffffff38; padding-top:.85rem; }
+    .mfj-web-profile .mfj-profile > section:first-child .details > div { display:flex; align-items:baseline; justify-content:space-between; gap:.4rem; flex-wrap:wrap; }
+    .mfj-web-profile .mfj-profile > section:first-child dt { color:#d8e6ff; margin:0; }
+    .mfj-web-profile .mfj-profile > section:first-child dd { color:white; font-size:.8rem; }
+    .mfj-web-profile .mfj-copy button { display:inline-flex; color:#fff; padding:.16rem; border-radius:4px; text-decoration:none; }
+    .mfj-web-profile .mfj-copy button:is(:hover,:focus-visible) { background:#ffffff30; outline-color:white; }
+    .mfj-web-profile .mfj-profile > section:nth-child(2) .details { grid-template-columns:1fr; }
+    .mfj-web-profile .mfj-meter { display:grid; grid-template-columns:1fr auto; font-size:.78rem; margin-top:auto; }
+    .mfj-web-profile .mfj-meter progress { grid-row:2; grid-column:1/-1; width:100%; height:6px; border-radius:8px; overflow:hidden; appearance:none; background:#ffffff42; }
+    .mfj-web-profile progress::-webkit-progress-bar { background:transparent; }
+    .mfj-web-profile progress::-webkit-progress-value { background:#76f0cf; border-radius:8px; }
+    .mfj-web-profile progress::-moz-progress-bar { background:#76f0cf; }
+    @container (max-width: 935px) {
+      .mfj-web-profile .mfj-profile { grid-template-columns:2fr 3fr; }
+      .mfj-web-profile .mfj-profile > section:first-child { grid-column:1/-1; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); align-items:center; }
+      .mfj-web-profile .mfj-profile > section:first-child .details { border:0; padding:0; gap:.35rem; }
+      .mfj-web-profile .mfj-meter { grid-column:1/-1; }
+    }
+    #journey-overview, #journey-history { min-width:0; grid-template-columns:minmax(0,1fr); padding:1.25rem; gap:1rem; container-type:inline-size; }
+    :is(#journey-overview,#journey-history) .card__head { align-items:center; }
+    :is(#journey-overview,#journey-history) .card__head h2 { font-size:1.1rem; letter-spacing:-.02em; }
+    :is(#journey-overview,#journey-history) .card__actions button { display:inline-flex; align-items:center; gap:.4rem; padding:.25rem; border:0; box-shadow:none; min-height:28px; text-transform:none; color:var(--blue); font-size:.8rem; font-weight:650; }
     .mfj-metrics { display:grid; gap:.7rem; grid-template-columns:repeat(4,minmax(0,1fr)); }
-    .mfj-metrics .stat { min-width:0; padding:.9rem; gap:.2rem; }
-    .mfj-metrics .stat__icon { width:1.9rem; height:1.9rem; top:.75rem; right:.75rem; border-radius:var(--radius-sm); }
-    .mfj-metrics .stat__icon svg { width:1.15rem; height:1.15rem; }
-    .mfj-metrics .stat__label { padding-right:2rem; min-block-size:1.9rem; }
-    .mfj-metrics .stat__value { font-size:1.5rem; }
-    .mfj-overview h3 { font-size:1rem; margin-top:.4rem; }
-    .mfj-lifecycle { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(0,1fr)); row-gap:1rem; }
-    .mfj-lifecycle li { min-width:0; position:relative; display:flex; align-items:center; flex-direction:column; gap:.2rem; padding:0 .25rem; text-align:center; font-size:.8rem; color:var(--muted); }
-    .mfj-lifecycle li::before { content:""; position:absolute; inset:1.12rem 0 auto; height:2px; background:var(--border-strong); }
+    .mfj-metrics .stat {
+      min-width:0; padding:.9rem; gap:.3rem .7rem; border-radius:11px; box-shadow:none;
+      grid-template-columns:auto minmax(0,1fr) auto; align-content:center; align-items:center;
+      grid-template-areas:"icon label value" "icon hint value"; font-variant-numeric:tabular-nums;
+    }
+    .mfj-metrics .stat:is(:hover,:focus-visible) { border-color:#96b4f3; background:#f7faff; box-shadow:0 2px 5px #153e880e; }
+    .mfj-metrics .stat[aria-pressed=true] { border-color:#7197e6; background:#f3f7ff; }
+    .mfj-metrics .stat__icon { grid-area:icon; position:static; width:2.35rem; height:2.35rem; border-radius:10px; }
+    .mfj-metrics .stat__label { grid-area:label; font-size:.8rem; min-block-size:0; font-weight:650; padding:0; line-height:1.35; }
+    .mfj-metrics .stat__value { grid-area:value; white-space:nowrap; letter-spacing:-.04em; font-size:1.46rem; }
+    .mfj-metrics .stat__hint { grid-area:hint; font-size:.73rem; line-height:1.4; }
+    #journey-overview h3 { font-size:1rem; border-top:1px solid var(--border); padding-top:1.1rem; margin:.2rem 0 0; }
+    .mfj-lifecycle { list-style:none; margin:0; padding:.2rem 0; display:grid; grid-auto-flow:column; grid-auto-columns:minmax(7.8rem,1fr); overflow-x:auto; }
+    .mfj-lifecycle li { min-width:0; position:relative; display:flex; align-items:center; flex-direction:column; gap:.3rem; padding:0 .25rem; text-align:center; font-size:.78rem; color:var(--muted); }
+    .mfj-lifecycle li::before { content:""; position:absolute; inset:1.16rem 0 auto; height:2px; background:#b9cef6; }
     .mfj-lifecycle li:first-child::before { left:50%; }
     .mfj-lifecycle li:last-child::before { right:50%; }
-    .mfj-lifecycle .stat__icon { position:relative; inset:auto; width:2.3rem; height:2.3rem; border-radius:50%; background:var(--blue-soft); color:var(--blue); box-shadow:0 0 0 4px var(--surface); margin-bottom:.35rem; }
-    .mfj-lifecycle strong { color:var(--heading); overflow-wrap:anywhere; }
-    .mfj-lifecycle [aria-current="step"] .stat__icon { background:var(--blue); color:white; }
+    .mfj-lifecycle .stat__icon { position:relative; inset:auto; width:2.4rem; height:2.4rem; border-radius:50%; background:var(--blue-soft); color:var(--blue); box-shadow:0 0 0 5px var(--surface); margin-bottom:.4rem; }
+    .mfj-lifecycle strong { font-size:.83rem; color:var(--heading); text-wrap:balance; }
+    .mfj-stage-date { line-height:1.55; text-wrap:balance; }
+    .mfj-stage-date time { white-space:nowrap; display:block; }
+    .mfj-lifecycle [aria-current="step"] .stat__icon { background:var(--blue); color:white; box-shadow:0 0 0 4px #e3ecff; }
+    .mfj-lifecycle [aria-current="step"] strong { color:var(--blue); }
+    .mfj-lifecycle [aria-current="step"] .mfj-stage-date { color:var(--green); font-weight:650; }
     .mfj-lifecycle .is-pending .stat__icon { color:var(--muted); background:var(--grey-soft); }
+    @container (max-width: 1100px) {
+      .mfj-metrics .stat { grid-template-areas:"icon value" "label label" "hint hint"; grid-template-columns:auto 1fr; padding:.8rem; gap:.32rem; }
+      .mfj-metrics .stat__value { justify-self:end; }
+      .mfj-metrics .stat__icon { width:2rem; height:2rem; }
+    }
+    @container (max-width: 690px) {
+      .mfj-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .mfj-metrics .stat { grid-template-areas:"icon label value" "icon hint value"; grid-template-columns:auto minmax(0,1fr) auto; gap:.35rem .65rem; }
+    }
+    @container (max-width: 880px) {
+      .mfj-lifecycle { grid-auto-flow:row; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem 1rem; }
+      .mfj-lifecycle li { display:grid; grid-template-columns:auto 1fr; text-align:left; column-gap:.75rem; align-content:center; }
+      .mfj-lifecycle li::before { display:none; }
+      .mfj-lifecycle .stat__icon { grid-row:1/3; margin:0; }
+      .mfj-stage-date time { display:inline; }
+    }
     #journey-history { scroll-margin-top:5rem; }
-    #journey-history h3 { font-size:1.02rem; }
-    #journey-history .seg-tabs { padding-bottom:.9rem; border-bottom:1px solid var(--border); }
-    #journey-history .chips { gap:.45rem; }
-    #journey-history .chip[aria-pressed=true] { background:var(--blue-soft); border-color:var(--blue); color:var(--blue); font-weight:600; }
+    #journey-history h3 { font-size:.92rem; margin:0; }
+    #journey-history .seg-tabs { gap:.35rem; border-bottom:1px solid var(--border); }
+    #journey-history .seg-tabs button { font-size:.8rem; border:0; border-bottom:2px solid transparent; border-radius:6px 6px 0 0; background:transparent; padding:.65rem .55rem; white-space:nowrap; }
+    #journey-history .seg-tabs button:hover { background:#f5f8fd; }
+    #journey-history .seg-tabs [aria-pressed=true] { background:#f1f6ff; border-color:var(--blue); color:var(--blue); }
+    #journey-history .chips { gap:.4rem; margin-top:-.3rem; }
+    #journey-history .chip { border:1px solid transparent; border-radius:7px; font-size:.79rem; font-weight:600; background:#f1f4f9; color:var(--muted); padding:.46rem .75rem; }
+    #journey-history .chip:hover { border-color:#a6bde9; }
+    #journey-history .chip[aria-pressed=true] { background:var(--blue); color:#fff; }
     #journey-history .filters { gap:.7rem; }
     #journey-history .filters .field { min-width:0; flex:1 1 8.8rem; }
-    #journey-history .filters .grow { flex:2 1 14rem; }
-    #journey-history .table :is(th,td) { overflow-wrap:anywhere; }
-    #journey-history .table td { padding:.85rem .65rem; }
-    #journey-history .sort-btn { padding:.65rem; }
-    #journey-history .table .pill { white-space:normal; }
+    #journey-history .filters .grow { flex:2 1 14rem; position:relative; }
+    #journey-history .filters .grow svg { position:absolute; bottom:.7rem; left:.75rem; color:var(--muted); pointer-events:none; }
+    #journey-history .filters .grow input { padding-left:2.2rem; }
+    #journey-history .filters :is(input,select) { font-size:.82rem; min-height:2.5rem; }
+    #journey-history .table-wrap { border:1px solid var(--border); }
+    #journey-history .table { font-size:.81rem; }
+    #journey-history .table td { padding:.85rem .65rem; overflow-wrap:break-word; }
+    #journey-history .table tbody tr:hover { background:#f7faff; }
+    #journey-history .table tbody tr:last-child td { border-bottom:0; }
+    #journey-history .sort-btn { padding:.72rem .65rem; }
+    #journey-history .table .pill, #journey-history .table .btn { white-space:nowrap; }
+    #journey-history .table .btn { min-height:30px; font-size:.76rem; padding:.35rem .55rem; }
     #journey-history .cell-2 { min-width:8rem; }
-    #journey-history .pager-size { margin:0; }
-    #journey-history .pager { margin-top:0; }
-    @media(min-width:1550px) { .mfj-metrics { grid-template-columns:repeat(8,minmax(0,1fr)); } }
-    @media(max-width:1199px) {
-      .mfj-profile { grid-template-columns:repeat(2,minmax(0,1fr)); }
-      .mfj-profile > section:first-child { grid-column:1/-1; display:flex; align-items:center; gap:1.5rem; flex-wrap:wrap; border-bottom:1px solid var(--border); padding-bottom:1rem; }
-      .mfj-profile > section:first-child .details { flex:1 1 24rem; grid-template-columns:repeat(3,minmax(0,1fr)); }
-      .mfj-profile > section:nth-child(2) { border:0; padding:0; }
-      .mfj-lifecycle { grid-template-columns:repeat(4,minmax(0,1fr)); }
-      .mfj-lifecycle li:nth-child(4)::before { right:50%; }
-      .mfj-lifecycle li:nth-child(5)::before { left:50%; }
+    #journey-history .pager-size, #journey-history .pager { margin:0; }
+    @container (max-width: 1010px) {
+      #journey-history .seg-tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); padding-bottom:.6rem; }
+      #journey-history .seg-tabs button { justify-content:center; padding:.5rem .25rem; white-space:normal; }
     }
     @media(max-width:720px) {
       .mfj-profile { grid-template-columns:minmax(0,1fr); }
@@ -10128,7 +10221,7 @@ function JourneyReferralCase({ candidate, close }) {
 const journeyExamples = {
   c1: {
     name: 'Mohd Arif bin Zainal', id: 'MFJ000125174', state: 'Selangor', complete: 96,
-    industry: 'Technology, financial services', registered: '2026-02-09', engagement: '2026-02-12',
+    industry: 'Technology, financial services', registered: '2024-02-09', engagement: '2024-02-12',
     start: '2026-11-16', applied: '2026-10-20', feedback: 'Strong data engineering and SQL skills.',
     events: [
       ['2026-04-18', 'Career fair', 'Selangor Digital Careers Fair', 'Shah Alam'],
@@ -10141,6 +10234,18 @@ const journeyExamples = {
       ['2026-09-14', 'Data governance', '8 hours'],
     ],
     counselling: ['2026-09-24', 'Career planning', 'Focus on senior data engineering roles.'],
+    // Historical referrals by job order. The current case supplies its own referral.
+    referrals: {
+      'JO-720001': ['2026-10-16', 'Lim Wei Ming'],
+      'JO-720002': ['2026-10-09', 'Lim Wei Ming'],
+      'JO-720003': ['2026-10-01', 'Siti Aminah'],
+      'JO-720004': ['2026-09-21', 'Lim Wei Ming'],
+      'JO-720005': ['2026-09-11', 'Siti Aminah'],
+      'JO-720006': ['2026-08-28', 'Lim Wei Ming'],
+      'JO-720007': ['2026-08-20', 'Siti Aminah'],
+      'JO-720008': ['2026-08-06', 'Lim Wei Ming'],
+      'JO-720009': ['2026-07-24', 'Siti Aminah'],
+    },
     // Date, job title, employer, match score, stage, interview date and feedback.
     applications: [
       ['2026-10-15', 'Data Platform Lead', 'Meridian Analytics', 91, 'Shortlisted'],
@@ -10216,6 +10321,7 @@ function buildMfjJourney(current, rows, canReadInterviews) {
   const stage = (label, icon, date, caption) => stages.push({ label, icon, date, caption });
   stage('Registered', 'how_to_reg', profile.registered,
     example?.engagement ? 'Engagement TA001 ' + F(example.engagement) : '');
+  if (example?.engagement) stages[0].engagement = example.engagement;
   if (example) {
     add('Talent', example.registered, 'Jobseeker registration', 'Active', { note: example.id });
     add('Talent', example.engagement, 'Engagement programme', 'Enrolled', { note: 'TA001' });
@@ -10237,6 +10343,12 @@ function buildMfjJourney(current, rows, canReadInterviews) {
       const fields = { employer, score, order: 'JO-' + (identity === 'c1' ? '72' : '85') + String(index + 1).padStart(4, '0') };
       add('Job Applications', applied, title, status, { ...fields, interview: canReadInterviews && interview, feedback: canReadInterviews ? feedback : '' });
       add('Job Matches', applied, title, 'Applied', fields);
+      const referral = example.referrals?.[fields.order];
+      if (referral) {
+        const [date, officer] = referral;
+        const outcome = status === 'Not hired' ? 'Unsuccessful' : status === 'Shortlisted' ? 'In process' : status;
+        add('Recruitment Referrals', date, title, outcome, { ...fields, note: officer });
+      }
       if (interview && canReadInterviews) add('Interviews', interview, title, status, { ...fields, feedback, note: 'Employer interview' });
     });
   }
@@ -10285,7 +10397,7 @@ function buildMfjJourney(current, rows, canReadInterviews) {
   return { profile, stages, groups, categories: { 'All Activities': all, ...categories }, all };
 }
 
-function JourneyIdentity({ profile, record }) {
+function JourneyIdentity({ profile, record, desktop = false }) {
   const [copyLabel, setCopyLabel] = v.useState('Copy');
   const names = profile.name.trim().split(/\s+/);
   const initials = (names[0][0] + (names.length > 1 ? names.at(-1)[0] : '')).toUpperCase();
@@ -10307,7 +10419,12 @@ function JourneyIdentity({ profile, record }) {
   const months = (now.getFullYear() - date.getFullYear()) * 12 + now.getMonth() - date.getMonth() - Number(now.getDate() < date.getDate());
   const registered = profile.registered && (F(profile.registered) + (months > 0 ? ' (' + months + (months === 1 ? ' month)' : ' months)') : ''));
 
-  return I.jsx('section', { className: 'card mfj-identity', 'aria-label': 'Candidate profile', children:
+  const completeness = profile.completeness != null && I.jsxs('div', { className: 'mfj-meter', children: [
+    desktop && I.jsx('span', { children: 'Profile completeness' }),
+    I.jsx('progress', { 'aria-label': 'Profile completeness', max: 100, value: profile.completeness }),
+    I.jsx('strong', { children: profile.completeness + '%' }),
+  ] });
+  return I.jsx('section', { className: 'card mfj-identity' + (desktop ? ' mfj-web-profile' : ''), 'aria-label': 'Candidate profile', children:
     I.jsxs('div', { className: 'mfj-profile', children: [
       I.jsxs('section', { children: [
         I.jsxs('div', { className: 'mfj-person', children: [
@@ -10323,29 +10440,29 @@ function JourneyIdentity({ profile, record }) {
         facts([
           ['MFJ ID', profile.id && I.jsxs('span', { className: 'mfj-copy', children: [
             I.jsx('span', { id: 'journey-id', children: profile.id }),
-            I.jsx('button', { className: 'link-btn', type: 'button', 'aria-label': 'Copy MFJ ID', 'aria-live': 'polite', onClick: copyId, children: copyLabel }),
+            I.jsx('button', { className: 'link-btn', type: 'button', 'aria-label': 'Copy MFJ ID', title: 'Copy MFJ ID', 'aria-live': 'polite', onClick: copyId,
+              children: desktop && copyLabel === 'Copy' ? I.jsx(JourneyIcon, { name: 'copy', size: 15 }) : copyLabel }),
           ] })],
           ['IC No.', record.ic && '••••••-••-' + record.ic.slice(-4)],
           ['Registered on', registered],
         ]),
+        desktop && completeness,
       ] }),
       I.jsxs('section', { children: [
-        I.jsx('h2', { children: 'Current Status' }),
+        I.jsxs('h2', { children: [desktop && I.jsx(JourneyIcon, { name: 'work', size: 19 }), 'Current Status'] }),
         I.jsxs('div', { className: 'workflow-inline', children: [
           I.jsx(B, { tone: profile.start ? 'green' : 'blue', children: profile.status }),
-          profile.since && I.jsx('span', { className: 'muted small', children: 'Since ' + F(profile.since) }),
+          profile.since && (!desktop || !profile.start) && I.jsx('span', { className: 'muted small', children: 'Since ' + F(profile.since) }),
         ] }),
         facts([['Current employer', profile.employer, true], ['Current position', profile.position], ['Employment start date', profile.start && F(profile.start)]]),
       ] }),
       I.jsxs('section', { children: [
-        I.jsx('h2', { children: 'Key Information' }),
+        I.jsxs('h2', { children: [desktop && I.jsx(JourneyIcon, { name: 'description', size: 19 }), 'Key Information'] }),
         facts([
           ['Referral source', profile.source], ['Residential state', profile.state],
           ['Highest education', profile.education], ['Preferred industry', profile.industry],
           ['Experience', profile.experience], ['Expected salary', profile.salary],
-          ['Profile completeness', profile.completeness != null && I.jsxs('div', { className: 'mfj-meter', children: [
-            I.jsx('progress', { 'aria-label': 'Profile completeness', max: 100, value: profile.completeness }), profile.completeness + '%',
-          ] }), true],
+          ...(!desktop ? [['Profile completeness', completeness, true]] : []),
         ]),
       ] }),
     ] }),
@@ -10373,19 +10490,29 @@ function journeyMetrics({ groups, categories, profile }) {
   ];
 }
 
-function JourneyOverview({ model, show }) {
+function JourneyOverview({ model, show, section }) {
   const metrics = journeyMetrics(model);
   const { stages } = model;
-  return I.jsxs(V, { title: 'Journey at a Glance', id: 'journey-overview', children: [
-    I.jsx('div', { className: 'mfj-metrics', 'aria-label': 'Journey overview', children: metrics.map(([label, value, hint, icon, tone, section]) =>
-      I.jsx(U, { label, value, hint, icon, tone, onClick: () => show(section) }, label)) }),
+  return I.jsxs(V, { title: 'Journey at a Glance', id: 'journey-overview',
+    actions: workflowButton(I.jsxs(I.Fragment, { children: ['View all activities', I.jsx(JourneyIcon, { name: 'next', size: 16 })] }), () => show('All Activities')),
+    children: [
+    I.jsx('div', { className: 'mfj-metrics', 'aria-label': 'Journey overview', children: metrics.map(([label, value, hint, icon, tone, key]) =>
+      I.jsxs('button', { type: 'button', className: 'stat stat--' + tone, 'aria-controls': 'journey-history',
+        'aria-pressed': section === key, onClick: () => show(key), children: [
+          I.jsx(Qi, { name: icon }),
+          I.jsx('span', { className: 'stat__label', children: label }),
+          I.jsx('span', { className: 'stat__value', children: value }),
+          hint && I.jsx('span', { className: 'stat__hint', children: hint }),
+        ] }, key)) }),
     I.jsx('h3', { children: 'Journey Lifecycle' }),
-    I.jsx('ol', { className: 'mfj-lifecycle', children: stages.map(({ label, icon, date, caption, displayDate = true }, index) => {
+    I.jsx('ol', { className: 'mfj-lifecycle', children: stages.map(({ label, icon, date, caption, engagement }, index) => {
       const current = index === stages.length - 1;
       return I.jsxs('li', { 'aria-current': current ? 'step' : undefined, className: !date && !current ? 'is-pending' : undefined, children: [
         I.jsx(Qi, { name: icon }), I.jsx('strong', { children: label }),
-        I.jsxs('span', { className: 'mfj-stage-date', children: [
-          displayDate && date && F(date), displayDate && date && caption && I.jsx('br', {}), caption || (!date && 'Not recorded'),
+        I.jsxs('span', { className: 'mfj-stage-date', children: engagement ? [
+          'Engagement TA001 ', I.jsx('time', { dateTime: engagement, children: F(engagement) }),
+        ] : [
+          date && I.jsx('time', { dateTime: date, children: F(date) }), date && caption && ' ', caption || (!date && 'Not recorded'),
         ] }),
       ] }, index);
     }) }),
@@ -10488,6 +10615,7 @@ function JourneyTable({ section, items, name, canReadInterviews, initialKind, ph
     I.jsxs('div', { className: 'filters', children: [
       I.jsxs('label', { className: 'field grow', children: [
         I.jsx('span', { className: 'field__label', children: 'Search' }),
+        I.jsx(JourneyIcon, { name: 'search', size: 17 }),
         I.jsx('input', { type: 'search', placeholder: searchJobs ? 'Job title, employer or order no.' : 'Search ' + section.toLowerCase(),
           value: search, onChange: event => setSearch(event.target.value) }),
       ] }),
@@ -10720,19 +10848,19 @@ function MfjJourney({ current, rows, canReadInterviews }) {
     ] }),
     I.jsxs('div', { className: 'page-head', children: [
       I.jsxs('div', { children: [
-        I.jsx('h1', { id: 'mfj-journey-heading', tabIndex: -1, children: 'Jobseeker Profile Journey (360°)' }),
+        I.jsxs('h1', { id: 'mfj-journey-heading', tabIndex: -1, children: ['Jobseeker Profile Journey ', I.jsx('span', { className: 'jp-degree', children: '(360°)' })] }),
         I.jsxs('p', { className: 'workflow-inline', children: [
           I.jsx(Pn, { to: casePath + '#profiles', children: job.title }), current.employer,
           I.jsx(gN, { pct: current.match.score }), journeyStatus(current.status),
         ] }),
       ] }),
       I.jsxs('div', { className: 'page-head__actions', children: [
-        workflowButton('Export Journey', exportJourney, { title: 'Export all journey activities to CSV' }),
-        z(user.role, 'sendCandidates', 'C') && workflowButton('Add Referral Case', () => setAdding(true), { primary: true }),
+        workflowButton(I.jsxs(I.Fragment, { children: [I.jsx(JourneyIcon, { name: 'export', size: 16 }), 'Export Journey'] }), exportJourney, { title: 'Export all journey activities to CSV' }),
+        z(user.role, 'sendCandidates', 'C') && workflowButton(I.jsxs(I.Fragment, { children: [I.jsx(JourneyIcon, { name: 'plus', size: 17 }), 'Add Referral Case'] }), () => setAdding(true), { primary: true }),
       ] }),
     ] }),
-    I.jsx(JourneyIdentity, { profile, record }),
-    I.jsx(JourneyOverview, { model, show }),
+    I.jsx(JourneyIdentity, { profile, record, desktop: true }),
+    I.jsx(JourneyOverview, { model, show, section }),
     I.jsxs(V, { id: 'journey-history', title: 'Journey Details',
       actions: workflowButton('Back to Journey Overview', () => {
         window.scrollTo(0, 0);
