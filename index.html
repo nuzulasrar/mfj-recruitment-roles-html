@@ -602,37 +602,45 @@
     :is(#journey-overview,#journey-history) .card__head h2 { font-size:1.1rem; letter-spacing:-.02em; }
     :is(#journey-overview,#journey-history) .card__actions button { display:inline-flex; align-items:center; gap:.4rem; padding:.25rem; border:0; box-shadow:none; min-height:28px; text-transform:none; color:var(--blue); font-size:.8rem; font-weight:650; }
 
-    .guide-page .guide-filters,.guide-fields {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.9rem;align-items:end}
-    .guide-page .guide-cols-4 {grid-template-columns:repeat(4,minmax(0,1fr))}
-    .guide-page .guide-metrics {grid-template-columns:repeat(5,minmax(0,1fr))}
-    .guide-page .guide-status {grid-template-columns:repeat(6,minmax(0,1fr))}
-    .guide-page .guide-status button {grid-template-rows:auto 1fr;line-height:1.45}
-    .guide-page .guide-exempt {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .hq-overview.guide-page .guide-filters,.guide-fields {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.9rem;align-items:end}
+    .hq-overview.guide-page .guide-cols-4 {grid-template-columns:repeat(4,minmax(0,1fr))}
+    .hq-overview.guide-page .guide-metrics {grid-template-columns:repeat(5,minmax(0,1fr))}
+    .hq-overview.guide-page .guide-status {grid-template-columns:repeat(6,minmax(0,1fr))}
+    .hq-overview.guide-page .guide-status button {grid-template-rows:auto 1fr;line-height:1.45}
+    .hq-overview.guide-page .guide-exempt {grid-template-columns:repeat(2,minmax(0,1fr))}
     .guide-fields {grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));align-items:start;margin-block:1rem}
     .guide-fields>* , .guide-filters>* {min-width:0}
     .guide-fields input,.guide-fields select,.guide-filters select {max-width:100%}
-    .guide-fields input[type=checkbox],.workflow-inline input[type=checkbox] {inline-size:1.05rem;block-size:1.05rem;accent-color:var(--blue)}
+    .guide-fields input[type=checkbox] {inline-size:1.05rem;block-size:1.05rem;accent-color:var(--blue)}
+    .hq-overview.guide-page .guide-filters select {width:100%;min-width:0;text-overflow:ellipsis}
+    .guide-fields input:not([type=checkbox]),.guide-fields select {inline-size:100%;min-width:0}
+    .hq-overview.guide-page .guide-metrics .stat {
+      grid-template-areas:"icon value" "label label" "hint hint";
+      grid-template-columns:auto minmax(0,1fr);
+      align-content:start;gap:.4rem;
+    }
+    .hq-overview.guide-page .guide-metrics .stat__value {justify-self:end}
+    .hq-overview.guide-page .guide-metrics .stat__label {overflow-wrap:anywhere}
     .guide-number {font-variant-numeric:tabular-nums}
     .guide-activity,.guide-thread {display:grid;gap:.8rem;overflow-wrap:anywhere}
     .guide-activity .link-btn {display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding:.65rem .25rem}
     .guide-thread p {white-space:pre-line}
-    .guide-page .page-head .workflow-inline {flex-wrap:wrap}
+    .hq-overview.guide-page .page-head .workflow-inline {flex-wrap:wrap}
     @container (max-width:1050px) {
-      .guide-page .guide-metrics,.guide-page .guide-status {grid-template-columns:repeat(3,minmax(0,1fr))}
-      .guide-page .guide-status {row-gap:1rem}
-      .guide-page .guide-status button:nth-child(4) {border-left:0}
-      .guide-page .guide-cols-4 {grid-template-columns:repeat(2,minmax(0,1fr))}
+      .hq-overview.guide-page .guide-metrics,.hq-overview.guide-page .guide-status {grid-template-columns:repeat(3,minmax(0,1fr))}
+      .hq-overview.guide-page .guide-status {row-gap:1rem}
+      .hq-overview.guide-page .guide-status button:nth-child(4) {border-left:0}
     }
     @container (max-width:780px) {
-      .guide-page .guide-metrics,.guide-page .guide-filters {grid-template-columns:repeat(2,minmax(0,1fr))}
-      .guide-page .guide-status,.guide-page .guide-exempt {grid-template-columns:1fr;gap:0}
-      .guide-page .hq-activity button {grid-template-columns:1fr auto;grid-template-rows:auto;align-items:center;text-align:left}
-      .guide-page .hq-activity button strong {order:2}
-      .guide-page .hq-activity button+button {border:0;border-top:1px solid var(--border)}
+      .hq-overview.guide-page .guide-metrics,.hq-overview.guide-page .guide-filters {grid-template-columns:repeat(2,minmax(0,1fr))}
+      .hq-overview.guide-page .guide-status,.hq-overview.guide-page .guide-exempt {grid-template-columns:1fr;gap:0}
+      .hq-overview.guide-page .hq-activity button {grid-template-columns:1fr auto;grid-template-rows:auto;align-items:center;text-align:left}
+      .hq-overview.guide-page .hq-activity button strong {order:2}
+      .hq-overview.guide-page .hq-activity button+button {border:0;border-top:1px solid var(--border)}
     }
     @container (max-width:450px) {
-      .guide-page .guide-filters {grid-template-columns:1fr}
-      .guide-page .guide-metrics .stat {min-width:0;overflow-wrap:anywhere}
+      .hq-overview.guide-page .guide-filters {grid-template-columns:1fr}
+      .hq-overview.guide-page .guide-metrics .stat {min-width:0;overflow-wrap:anywhere}
     }
 
     .hq-overview { display:grid; grid-template-columns:minmax(0,1fr); gap:1rem; min-width:0; container-type:inline-size; }
